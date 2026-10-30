@@ -53,7 +53,7 @@ let main _ =
       Renderer2D.createWith Renderer2DConfig.noClear (WorldView.hudView shell))
     |> AdaptiveMonoGameProgram.ofProgram
     // The sound bank: Application.AudioKeys → pipeline assets (built in
-    // Content/Content.mgcb). AdaptiveMonoGameProgram.withBank loads it before
+    // Content Builder). AdaptiveMonoGameProgram.withBank loads it before
     // init runs; a missing pipeline asset throws there, where the mistake
     // belongs.
     |> AdaptiveMonoGameProgram.withBank [

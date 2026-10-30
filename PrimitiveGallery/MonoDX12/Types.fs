@@ -27,7 +27,7 @@ module Layers =
 
 module Paths =
 
-  /// XNB asset name for the HUD font (matches the .mgcb /build name).
+  /// XNB asset name for the HUD font (matches the Content Builder output name).
   [<Literal>]
   let Font = "Fonts/Monogram"
 

@@ -46,8 +46,8 @@ module Program =
         ctx)
 
   /// The sound bank: keys → pipeline assets, loaded before init runs. Events
-  /// and audio messages carry only the keys (Assets.Keys); the MGCB builds
-  /// each sound under the name listed here (MonoShared/Content/Content.mgcb).
+  /// and audio messages carry only the keys (Assets.Keys); the Content Builder builds
+  /// each sound under the name listed here (Content/Builder/Builder.fs).
   let private bank: MonoGameProgram.BankEntry list =
     let inline sound key asset =
       MonoGameProgram.BankEntry.Sound(key, Pipeline asset)

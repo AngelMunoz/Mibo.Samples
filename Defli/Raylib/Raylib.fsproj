@@ -45,7 +45,7 @@
       <Link>assets\kenney_tower-defense-top-down\%(RecursiveDir)%(Filename)%(Extension)</Link>
     </Content>
     <!-- The aura GLSL shaders (the MonoGame clients build Aura.fx through
-         Content.mgcb instead; only the loose GLSL pair is copied here). -->
+         Content Builder instead; only the loose GLSL pair is copied here). -->
     <Content Include="..\..\assets\shaders\aura.vs">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       <Link>assets\shaders\aura.vs</Link>
@@ -56,7 +56,7 @@
     </Content>
     <!-- The sound bank files (Application.AudioKeys' sources, registered in
          Program.fs; the MonoGame clients build the same files through
-         Content.mgcb instead). -->
+         Content Builder instead). -->
     <Content Include="..\..\assets\gun_sounds\7.62x39\762x39 Single MP3.mp3">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       <Link>assets\gun_sounds\7.62x39\762x39 Single MP3.mp3</Link>

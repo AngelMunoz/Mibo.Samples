@@ -44,7 +44,7 @@ module MapView =
   type private V3 = System.Numerics.Vector3
 
   /// One baked map cell: the content-model name (ModelInfo.Path —
-  /// the mgcb asset name) + the precomputed local-to-world matrix.
+  /// the Content Builder asset name) + the precomputed local-to-world matrix.
   [<Struct>]
   type CellBake = { Name: string; Matrix: Matrix }
 

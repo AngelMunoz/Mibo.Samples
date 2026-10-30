@@ -25,7 +25,7 @@ open Defli3D.State.Systems.Vfx
 // Per-kind textures (Defli parity) and albedo tints are view-edge
 // concerns per Vfx.fs — no height lift: the sim owns the spawn Y.
 // The XNB asset names mirror the raylib loose paths minus the
-// extension (see Content.mgcb). MuzzleDust deliberately reuses
+// extension (see Content Builder). MuzzleDust deliberately reuses
 // DeathPoof's blackSmoke05 — soft smoke reads as dust, where
 // dirt_01 read as sparks.
 // ─────────────────────────────────────────────────────────────
@@ -41,7 +41,7 @@ module VfxView =
     | BaseHit -> 5
     | MuzzleDust -> 6
 
-  /// XNB asset names (the .mgcb mirrors the raylib loose paths minus
+  /// XNB asset names (the Content Builder mirrors the raylib loose paths minus
   /// the extension — Defli's mapping).
   [<Literal>]
   let ImpactPath = "kenney_particle_pack/spark_01"

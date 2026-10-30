@@ -19,7 +19,7 @@ open Platformer3D.MonoGame.Systems
 // Paths to the raw KayKit rig .glbs (copied to the output dir via the fsproj
 // <Content> entries). The content pipeline does not preserve animation data
 // in XNB, so clips + skeleton are raw-loaded via AssimpNetter at runtime —
-// while the renderable Model comes from the .mgcb (SkinnedEffect).
+// while the renderable Model comes from the Content Builder (SkinnedEffect).
 let private rawModelPath =
   System.IO.Path.Combine(
     AppContext.BaseDirectory,
@@ -38,7 +38,7 @@ let private rawGeneralPath =
 
 // The instanced oozi crowd's rig (fsproj <Content> entry, raw-loaded via
 // AssimpNetter for skeleton + clips). The renderable Model goes through the
-// .mgcb (kenney_platformer-kit/Models/character-oozi, SkinnedEffect).
+// Content Builder (kenney_platformer-kit/Models/character-oozi, SkinnedEffect).
 let private rawOoziPath =
   System.IO.Path.Combine(
     AppContext.BaseDirectory,
@@ -47,7 +47,7 @@ let private rawOoziPath =
   )
 
 // Path to the raw kaykit weapon pack (fsproj <Content> entries, kept out of
-// the .mgcb on purpose — same raw-load pattern as character-oobi.glb).
+// the Content Builder on purpose — same raw-load pattern as character-oobi.glb).
 let private weaponsDir =
   System.IO.Path.Combine(AppContext.BaseDirectory, "weapons")
 
@@ -197,7 +197,7 @@ let init(ctx: GameContext) =
   let assets = GameContext.getService<IAssets> ctx
   model.DiagFont <- assets.Font "diagnostics"
 
-  // KayKit mannequin rig: the renderable Model comes from the .mgcb content
+  // KayKit mannequin rig: the renderable Model comes from the Content Builder
   // pipeline (SkinnedEffect), while the skeleton and animation clips are
   // raw-loaded from the same .glb via AssimpNetter (XNB drops animation data).
   // One rig file carries the meshes, the skeleton (including the
@@ -304,7 +304,7 @@ let init(ctx: GameContext) =
   // Skinned-instancing probe: the oozi ring. character-oozi.glb (Kenney
   // platformer-kit) carries meshes, skeleton (6 bones), and all 25 clips in
   // ONE file — double-loaded like the player rig: the renderable Model from
-  // the .mgcb, skeleton + clips raw via AssimpNetter. One playback state per
+  // the Content Builder, skeleton + clips raw via AssimpNetter. One playback state per
   // instance; the draw is a single animatedModelInstanced call (see View.view).
   let ooziModel = assets.Model "kenney_platformer-kit/Models/character-oozi"
   let ooziMesh = assets.AnimatedMesh rawOoziPath

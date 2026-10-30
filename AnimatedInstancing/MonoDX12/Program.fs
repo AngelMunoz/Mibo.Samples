@@ -16,7 +16,7 @@ open AnimatedInstancing.MonoGame.Systems
 // Paths to the raw KayKit rig .glbs (copied to the output dir via the fsproj
 // <Content> entries). The content pipeline does not preserve animation data
 // in XNB, so clips + skeleton are raw-loaded via AssimpNetter at runtime —
-// while the renderable Model comes from the .mgcb (SkinnedEffect).
+// while the renderable Model comes from the Content Builder (SkinnedEffect).
 let private rawModelPath =
   System.IO.Path.Combine(
     AppContext.BaseDirectory,
@@ -66,7 +66,7 @@ let init(ctx: GameContext) =
   let assets = GameContext.getService<IAssets> ctx
   model.DiagFont <- assets.Font "diagnostics"
 
-  // KayKit mannequin: the renderable Model comes from the .mgcb content
+  // KayKit mannequin: the renderable Model comes from the Content Builder
   // pipeline (Rig_Medium_MovementBasic.glb, SkinnedEffect, texture
   // embedded), while the skeleton and animation clips are raw-loaded from
   // the rig .glbs via AssimpNetter (XNB drops animation data).

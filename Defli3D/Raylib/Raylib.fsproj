@@ -39,7 +39,7 @@
     </Content>
     <!-- The sound bank files (Application.AudioKeys' sources, registered in
          Program.fs; the MonoGame clients build the same files through
-         Content.mgcb instead). -->
+         Content Builder instead). -->
     <Content Include="..\..\assets\gun_sounds\7.62x39\762x39 Single MP3.mp3">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       <Link>assets\gun_sounds\7.62x39\762x39 Single MP3.mp3</Link>

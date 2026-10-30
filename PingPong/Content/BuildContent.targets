@@ -1,0 +1,6 @@
+<Project>
+  <PropertyGroup>
+    <ContentBuilderProject>$(MSBuildThisFileDirectory)PingPong.Content.fsproj</ContentBuilderProject>
+  </PropertyGroup>
+  <Import Project="..\..\MonoGame.Content.targets" />
+</Project>

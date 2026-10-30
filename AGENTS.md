@@ -123,6 +123,8 @@ dotnet test FPSSample/Shared.Tests    # run the FPS test suite
 dotnet fantomas .                     # format all F# files (required before commit)
 ```
 
+MonoGame samples build their content with per-sample F# Content Builder projects (`<Sample>/Content/<Sample>.Content.fsproj`). Every client imports `Content/BuildContent.targets`; the builder writes to the client's own `bin`/`obj`, so parallel client builds are safe. There are no `.mgcb` files or mgcb tools — edit `Content/Builder/Builder.fs` to add or change content.
+
 ## Performance Considerations
 
 Samples are games — frame budgets matter. Keep the hot path (per-tick update/render) lean:

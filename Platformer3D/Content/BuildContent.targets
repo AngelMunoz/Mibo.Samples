@@ -1,0 +1,6 @@
+<Project>
+  <PropertyGroup>
+    <ContentBuilderProject>$(MSBuildThisFileDirectory)Platformer3D.Content.fsproj</ContentBuilderProject>
+  </PropertyGroup>
+  <Import Project="..\..\MonoGame.Content.targets" />
+</Project>

@@ -36,12 +36,6 @@
     <PackageReference Include="MonoGame.Runtime.Windows.Vulkan" Version="3.8.6" />
     <PackageReference Include="MonoGame.Runtime.Mac.Vulkan" Version="3.8.6" />
     <PackageReference Include="MonoGame.Runtime.Linux.Vulkan" Version="3.8.6" />
-    <PackageReference Include="MonoGame.Content.Builder.Task" Version="3.8.6" />
-  </ItemGroup>
-  <ItemGroup>
-    <MonoGameContentReference Include="..\MonoDX12\Content\Content.mgcb">
-      <Link>Content\Content.mgcb</Link>
-    </MonoGameContentReference>
   </ItemGroup>
   <!-- Raw .glbs + mannequin texture for runtime animation loading (same as
        the DX12 client — referenced from Platformer3D, never duplicated). -->
@@ -63,4 +57,6 @@
       <Link>animations\Rig_Large_General.glb</Link>
     </Content>
   </ItemGroup>
+
+  <Import Project="..\Content\BuildContent.targets" />
 </Project>

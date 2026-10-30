@@ -25,7 +25,7 @@ module Layers =
 
 /// XNB asset names for the MonoGame content pipeline — no extension,
 /// resolved through IAssets (ContentManager) relative to the Content
-/// output dir. The .mgcb (MonoDX12/Content/Content.mgcb) names its
+/// output dir. The Content Builder names its
 /// assets to mirror these paths.
 module Paths =
 
@@ -34,7 +34,7 @@ module Paths =
 
   /// The model dataset (Shared/State/Models.fs) IS the content-name
   /// table: ModelInfo.Path ("kenney_tower_defense_kit/Models/<name>")
-  /// is already the .mgcb asset name — no path mapping needed. The
+  /// is already the Content Builder asset name — no path mapping needed. The
   /// views key their part caches directly on ModelInfo.Path.
   let inline modelName(info: ModelInfo) = info.Path
 

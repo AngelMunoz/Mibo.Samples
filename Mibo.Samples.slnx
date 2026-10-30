@@ -6,12 +6,14 @@
     <Project Path="Mibo/src/Mibo.MonoGame/Mibo.MonoGame.fsproj" />
   </Folder>
   <Folder Name="/PingPong/">
+    <Project Path="PingPong/Content/PingPong.Content.fsproj" />
     <Project Path="PingPong/Raylib/Raylib.fsproj" />
     <Project Path="PingPong/Server/Server.fsproj" />
     <Project Path="PingPong/Shared/Shared.fsproj" />
     <Project Path="PingPong/MonoGL/MonoGL.fsproj" />
   </Folder>
   <Folder Name="/FPSSample/">
+    <Project Path="FPSSample/Content/FPSSample.Content.fsproj" />
     <Project Path="FPSSample/Shared/Shared.fsproj" />
     <Project Path="FPSSample/Shared.Tests/Shared.Tests.fsproj" />
     <Project Path="FPSSample/Raylib/Raylib.fsproj" />
@@ -22,6 +24,7 @@
     <Project Path="FPSSample/MonoDX12/MonoDX12.fsproj" />
   </Folder>
   <Folder Name="/Platformer/">
+    <Project Path="Platformer/Content/Platformer.Content.fsproj" />
     <Project Path="Platformer/Shared/Shared.fsproj" />
     <Project Path="Platformer/Shared.Tests/Shared.Tests.fsproj" />
     <Project Path="Platformer/Raylib/Raylib.fsproj" />
@@ -29,6 +32,7 @@
     <Project Path="Platformer/MonoVK/MonoVK.fsproj" />
   </Folder>
   <Folder Name="/Platformer3D/">
+    <Project Path="Platformer3D/Content/Platformer3D.Content.fsproj" />
     <Project Path="Platformer3D/Shared/Shared.fsproj" />
     <Project Path="Platformer3D/Shared.Tests/Shared.Tests.fsproj" />
     <Project Path="Platformer3D/Raylib/Raylib.fsproj" />
@@ -38,6 +42,7 @@
     <Project Path="Platformer3D/MonoDX11/MonoDX11.fsproj" />
   </Folder>
   <Folder Name="/AnimatedInstancing/">
+    <Project Path="AnimatedInstancing/Content/AnimatedInstancing.Content.fsproj" />
     <Project Path="AnimatedInstancing/Shared/Shared.fsproj" />
     <Project Path="AnimatedInstancing/Raylib/Raylib.fsproj" />
     <Project Path="AnimatedInstancing/MonoDX12/MonoDX12.fsproj" />
@@ -46,6 +51,7 @@
     <Project Path="AnimatedInstancing/MonoDX11/MonoDX11.fsproj" />
   </Folder>
   <Folder Name="/ModelProbe/">
+    <Project Path="ModelProbe/Content/ModelProbe.Content.fsproj" />
     <Project Path="ModelProbe/MonoShared/MonoShared.fsproj" />
     <Project Path="ModelProbe/MonoVK/MonoVK.fsproj" />
     <Project Path="ModelProbe/Raylib/Raylib.fsproj" />
@@ -54,6 +60,7 @@
     <Project Path="ModelProbe/MonoGL/MonoGL.fsproj" />
   </Folder>
   <Folder Name="/Defli/">
+    <Project Path="Defli/Content/Defli.Content.fsproj" />
     <Project Path="Defli/Shared/Shared.fsproj" />
     <Project Path="Defli/Shared.Tests/Shared.Tests.fsproj" />
     <Project Path="Defli/Raylib/Raylib.fsproj" />
@@ -63,6 +70,7 @@
     <Project Path="Defli/MonoDX11/MonoDX11.fsproj" />
   </Folder>
   <Folder Name="/Defli3D/">
+    <Project Path="Defli3D/Content/Defli3D.Content.fsproj" />
     <Project Path="Defli3D/Shared/Shared.fsproj" />
     <Project Path="Defli3D/Shared.Tests/Shared.Tests.fsproj" />
     <Project Path="Defli3D/Raylib/Raylib.fsproj" />
@@ -72,6 +80,7 @@
     <Project Path="Defli3D/MonoDX11/MonoDX11.fsproj" />
   </Folder>
   <Folder Name="/PrimitiveGallery/">
+    <Project Path="PrimitiveGallery/Content/PrimitiveGallery.Content.fsproj" />
     <Project Path="PrimitiveGallery/Shared/Shared.fsproj" />
     <Project Path="PrimitiveGallery/Raylib/Raylib.fsproj" />
     <Project Path="PrimitiveGallery/MonoDX12/MonoDX12.fsproj" />

@@ -15,6 +15,7 @@
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <IsPackable>false</IsPackable>
+    <MonoGamePlatform>Windows</MonoGamePlatform>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="..\MonoDX12\Types.fs">
@@ -34,12 +35,6 @@
     <ProjectReference Include="..\Shared\Shared.fsproj" />
     <ProjectReference Include="..\..\Mibo\src\Mibo.MonoGame.Mvu\Mibo.MonoGame.Mvu.fsproj" />
     <PackageReference Include="MonoGame.Framework.WindowsDX" Version="3.8.6" />
-    <PackageReference Include="MonoGame.Content.Builder.Task" Version="3.8.6" />
-  </ItemGroup>
-  <ItemGroup>
-    <MonoGameContentReference Include="..\MonoDX12\Content\Content.mgcb">
-      <Link>Content\Content.mgcb</Link>
-    </MonoGameContentReference>
   </ItemGroup>
   <!-- Raw .glbs + mannequin texture for runtime animation loading (same as
        the DX12 client — referenced from Platformer3D, never duplicated). -->
@@ -61,4 +56,6 @@
       <Link>animations\Rig_Large_General.glb</Link>
     </Content>
   </ItemGroup>
+
+  <Import Project="..\Content\BuildContent.targets" />
 </Project>

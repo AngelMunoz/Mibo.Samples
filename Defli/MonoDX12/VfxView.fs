@@ -49,7 +49,7 @@ type VfxView() =
     | Placement -> 4
     | BaseHit -> 5
 
-  /// Texture per kind (XNB asset names — the .mgcb mirrors the raylib
+  /// Texture per kind (XNB asset names — the Content Builder mirrors the raylib
   /// loose paths minus the extension).
   let textureOf(kind: VfxKind) =
     match kind with

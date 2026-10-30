@@ -1,0 +1,6 @@
+<Project>
+  <PropertyGroup>
+    <ContentBuilderProject>$(MSBuildThisFileDirectory)AnimatedInstancing.Content.fsproj</ContentBuilderProject>
+  </PropertyGroup>
+  <Import Project="..\..\MonoGame.Content.targets" />
+</Project>

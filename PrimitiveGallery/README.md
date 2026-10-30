@@ -5,7 +5,7 @@ primitive with representative parameters; the same layout data (`Shared/Catalog.
 feeds every backend, so a side-by-side comparison is apples-to-apples.
 
 - **Layout:** Defli3D project matrix — `Shared` (adaptive shell) + `Raylib` +
-  canonical `MonoDX12` (+ `Content.mgcb`) + thin `MonoVK`/`MonoGL`/`MonoDX11`
+  canonical `MonoDX12` (+ `Content Builder`) + thin `MonoVK`/`MonoGL`/`MonoDX11`
   clients linking the MonoDX12 sources.
 - **Screens:** `1` = 2D shapes, `2` = 3D shapes, `3` = split (2D grid left,
   3D scene right, one frame). `Tab` cycles.

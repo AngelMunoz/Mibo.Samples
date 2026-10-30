@@ -21,7 +21,7 @@ module Xna =
 /// XNB asset names for the MonoGame content pipeline — no extension, resolved
 /// through <c>IAssets</c> (ContentManager) relative to the <c>Content</c> output
 /// dir. The raylib client loads the same files as loose paths WITH extensions;
-/// the .mgcb names its assets to mirror these paths (see Content/Content.mgcb).
+/// the Content Builder names its assets to mirror these paths (see Content/Builder/Builder.fs).
 /// </summary>
 module Paths =
 

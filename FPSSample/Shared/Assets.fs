@@ -85,7 +85,7 @@ module Assets =
   // raylib loads it as a loose file (assets/prerendered-spaceships/laser1.png,
   // the same file SpaceBattle uses); MonoGame loads it via the content
   // pipeline (logical name "prerendered-spaceships/laser1", built in
-  // MonoShared/Content/Content.mgcb).
+  // Content Builder).
   let decalLaser1 = "assets/prerendered-spaceships/laser1.png"
 
   // ── Sound bank keys ──────────────────────────────────────────────────────────

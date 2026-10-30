@@ -13,6 +13,7 @@
     <TieredCompilation>false</TieredCompilation>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
     <IsPackable>false</IsPackable>
+    <MonoGamePlatform>DesktopGL</MonoGamePlatform>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="..\MonoDX12\Types.fs">
@@ -47,11 +48,7 @@
     <ProjectReference Include="..\Shared\Shared.fsproj" />
     <ProjectReference Include="..\..\Mibo\src\Mibo.MonoGame.Adaptive\Mibo.MonoGame.Adaptive.fsproj" />
     <PackageReference Include="MonoGame.Framework.DesktopGL" Version="3.8.6" />
-    <PackageReference Include="MonoGame.Content.Builder.Task" Version="3.8.6" />
   </ItemGroup>
-  <ItemGroup>
-    <MonoGameContentReference Include="..\MonoDX12\Content\Content.mgcb">
-      <Link>Content\Content.mgcb</Link>
-    </MonoGameContentReference>
-  </ItemGroup>
+
+  <Import Project="..\Content\BuildContent.targets" />
 </Project>

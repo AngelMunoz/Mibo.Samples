@@ -50,7 +50,7 @@ let main _ =
   let world = WorldView(shell, vfx)
 
   // The sound bank: Application.AudioKeys → pipeline assets (built in
-  // Content/Content.mgcb). AdaptiveMonoGameProgram.withBank loads it before
+  // Content Builder). AdaptiveMonoGameProgram.withBank loads it before
   // init runs; a missing pipeline asset throws there, where the mistake
   // belongs.
   let bank: AdaptiveMonoGameProgram.BankEntry list = [

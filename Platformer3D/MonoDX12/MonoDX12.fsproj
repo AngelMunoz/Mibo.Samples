@@ -26,10 +26,6 @@
   <ItemGroup>
     <PackageReference Include="MonoGame.Framework.Native" Version="3.8.6" />
     <PackageReference Include="MonoGame.Runtime.Windows.DX12" Version="3.8.6" />
-    <PackageReference Include="MonoGame.Content.Builder.Task" Version="3.8.6" />
-  </ItemGroup>
-  <ItemGroup>
-    <MonoGameContentReference Include="Content\Content.mgcb" />
   </ItemGroup>
   <!--
     AssimpNetter loads animation clips + skeleton from the raw .glbs at runtime
@@ -50,7 +46,7 @@
       <Link>animations\Rig_Medium_General.glb</Link>
     </Content>
     <!-- Instanced oozi crowd's rig: skeleton + clips raw-load via AssimpNetter
-         (the renderable Model comes from the .mgcb). -->
+         (the renderable Model comes from the Content Builder). -->
     <Content Include="..\..\assets\kenney_platformer-kit\Models\character-oozi.glb">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       <Link>animations\character-oozi.glb</Link>
@@ -60,7 +56,7 @@
       <Link>animations\mannequin_texture.png</Link>
     </Content>
     <!-- Raw kaykit weapons, loaded at runtime via AssimpNetter like the .glb
-         above — deliberately NOT in the .mgcb content pipeline. -->
+         above — deliberately NOT in the Content Builder pipeline. -->
     <Content Include="..\..\assets\kaykit_fantasy_weapons\sword_A.gltf">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       <Link>weapons\sword_A.gltf</Link>
@@ -90,4 +86,6 @@
       <Link>weapons\weapons_bits_texture.png</Link>
     </Content>
   </ItemGroup>
+
+  <Import Project="..\Content\BuildContent.targets" />
 </Project>

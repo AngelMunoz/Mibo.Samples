@@ -24,10 +24,6 @@
   <ItemGroup>
     <PackageReference Include="MonoGame.Framework.Native" Version="3.8.6" />
     <PackageReference Include="MonoGame.Runtime.Windows.DX12" Version="3.8.6" />
-    <PackageReference Include="MonoGame.Content.Builder.Task" Version="3.8.6" />
-  </ItemGroup>
-  <ItemGroup>
-    <MonoGameContentReference Include="Content\Content.mgcb" />
   </ItemGroup>
   <!--
     AssimpNetter loads animation clips + skeleton from the raw rig .glbs at
@@ -36,8 +32,8 @@
     the raylib backend uses) — referenced, never duplicated. They are copied to
     a separate 'animations' directory under the output dir, away from the
     content pipeline's 'Content' output. The renderable mannequin model
-    (characters/Mannequin_Large.glb, texture embedded) goes through the .mgcb
-    instead — see Content/Content.mgcb.
+    (characters/Mannequin_Large.glb, texture embedded) goes through the Content Builder
+    instead — see Content/Builder/Builder.fs.
   -->
   <ItemGroup>
     <Content Include="..\..\assets\kaykit_character_animations\Rig_Medium_MovementBasic.glb">
@@ -57,4 +53,6 @@
       <Link>animations\Rig_Large_General.glb</Link>
     </Content>
   </ItemGroup>
+
+  <Import Project="..\Content\BuildContent.targets" />
 </Project>
