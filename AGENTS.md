@@ -25,6 +25,7 @@ Mibo.Samples/
 ├── assets/                  ← single shared asset dir — every sample references it, never duplicates
 ├── Platformer/              ← 2D platformer (procedural world, sprite animation, lighting; raylib + MonoDX12/MonoVK)
 ├── Platformer3D/            ← 3D platformer (voxel terrain, PBR, skeletal animation, shadow atlas; raylib + MonoDX12/MonoDX11/MonoVK/MonoGL)
+├── PlatformerGs/            ← the Platformer sample ported to G# (adaptive architecture; raylib only — .gs sources, skipped by dotnet fantomas)
 ├── ModelProbe/              ← Minimal 3D rendering probe (PBR forward + shadow atlas, instanced vs non-instanced; MonoDX12 + MonoVK)
 ├── Defli/                   ← Adaptive tower defense (Mibo.Adaptive roots/projections, forced RenderFrame; raylib + MonoDX12/MonoDX11/MonoVK/MonoGL)
 │   ├── Shared/              ← Adaptive sim (State composition root, Application update, Input subscriptions, Frame, 9 systems)
@@ -45,13 +46,16 @@ Mibo.Samples/
 │   ├── MonoDX12/            ← MonoGame DX12 thin client
 │   └── MonoVK/              ← MonoGame Vulkan thin client
 ├── PingPong/                ← Networked multiplayer (client/server, WebSockets; Raylib + MonoGL clients)
+├── LiveMap/                 ← live map editor (KDL/XML documents rebuilt on save; flat sprite + block map; raylib)
 ├── BoneProbe/               ← CLI diagnostic tool (raw Assimp dump + bind-pose invariant check)
 ├── AnimatedInstancing/      ← Skinned+instanced perf probe (crowd tiers 500–10k, animatedModelInstanced; raylib + MonoDX12/MonoGL)
+├── PrimitiveGallery/        ← visual regression gallery of 2D/3D render primitives (adaptive shell; raylib + MonoDX12/MonoDX11/MonoVK/MonoGL)
+├── tools/                   ← ad-hoc F# analysis scripts (.fsx) + gcprobe (GC nettrace diagnostic CLI)
 ├── Mibo.Samples.slnx        ← solution file
 └── README.md
 ```
 
-**Backend matrix:** raylib-cs and MonoGame thin clients — `Raylib`, `MonoGL` (DesktopGL/OpenGL), `MonoVK` (Vulkan), `MonoDX12` (WindowsDX12), `MonoDX11` (WindowsDX/DX11). Cross-backend samples (`FPSSample`, `PingPong`) isolate backend-specific code in thin client projects while sharing all game logic.
+**Backend matrix:** raylib-cs and MonoGame thin clients — `Raylib`, `MonoGL` (DesktopGL/OpenGL), `MonoVK` (Vulkan), `MonoDX12` (WindowsDX12), `MonoDX11` (WindowsDX/DX11). Cross-backend samples isolate backend-specific code in thin client projects while sharing all game logic.
 
 ## Sample Architecture (Enforced)
 
