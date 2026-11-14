@@ -1,0 +1,98 @@
+# The projects of this repository for CodeAlta: each [projects.<key>] is a folder that is a project of its own.
+# Edit it with `alta project manifest`, or in CodeAlta Desktop with Sub-projects… in the menu of the repository.
+
+[labels.framework]
+name = "Framework"
+description = "The Mibo framework submodule the samples validate."
+
+[labels.game]
+name = "Games"
+description = "Interactive game and app samples."
+
+[labels.probe]
+name = "Probes"
+description = "Rendering, performance and diagnostics probes."
+
+[projects.mibo]
+path = "Mibo"
+name = "Mibo Framework"
+description = "The Mibo framework as a git submodule: Core, Raylib and MonoGame backends, Adaptive, Mvu, Markup, tests and templates."
+labels = ["framework"]
+
+[projects.platformer]
+path = "Platformer"
+name = "Platformer"
+description = "2D procedural platformer: sprite animation, lighting, particles (raylib + MonoGame DX12/VK)."
+labels = ["game"]
+
+[projects.platformergs]
+path = "PlatformerGs"
+name = "Platformer G#"
+description = "The Platformer sample ported to G# on the adaptive architecture (AdaptiveProgram)."
+labels = ["game"]
+
+[projects.platformer3d]
+path = "Platformer3D"
+name = "Platformer 3D"
+description = "3D voxel platformer: PBR, shadow atlas, skeletal animation (raylib + 4 MonoGame backends)."
+labels = ["game"]
+
+[projects.spacebattle]
+path = "SpaceBattle"
+name = "SpaceBattle"
+description = "Turn-based hex strategy with fog of war, phased turns and AI (raylib)."
+labels = ["game"]
+
+[projects.defli]
+path = "Defli"
+name = "Defli"
+description = "Adaptive tower defense on Mibo.Adaptive roots and projections with a forced RenderFrame (raylib + 4 MonoGame backends)."
+labels = ["game"]
+
+[projects.defli3d]
+path = "Defli3D"
+name = "Defli 3D"
+description = "3D port of the adaptive tower defense using the kenney tower-defense kit GLB models."
+labels = ["game"]
+
+[projects.fpssample]
+path = "FPSSample"
+name = "FPS Sample"
+description = "Cross-backend horror FPS: shared core with a System pipeline, raylib + 4 MonoGame thin clients."
+labels = ["game"]
+
+[projects.pingpong]
+path = "PingPong"
+name = "PingPong"
+description = "Networked multiplayer Pong over WebSockets: server plus raylib and MonoGL clients."
+labels = ["game"]
+
+[projects.livemap]
+path = "LiveMap"
+name = "LiveMap"
+description = "Live map editor that rebuilds KDL/XML documents on save (CellGrid2D, hover regions)."
+labels = ["game"]
+
+[projects.modelprobe]
+path = "ModelProbe"
+name = "Model Probe"
+description = "Minimal 3D rendering probe: instanced vs non-instanced draws, PBR and shadow atlas (DX12/VK)."
+labels = ["probe"]
+
+[projects.boneprobe]
+path = "BoneProbe"
+name = "Bone Probe"
+description = "CLI diagnostic: raw Assimp glTF/GLB dumps and Mibo bone-palette bind-pose verification."
+labels = ["probe"]
+
+[projects.animatedinstancing]
+path = "AnimatedInstancing"
+name = "Animated Instancing"
+description = "Skinned + instanced rendering perf probe: 500-10k animated crowds across backends."
+labels = ["probe"]
+
+[projects.primitivegallery]
+path = "PrimitiveGallery"
+name = "Primitive Gallery"
+description = "Visual regression gallery of Mibo's 2D shape commands and 3D unit primitives on every backend."
+labels = ["probe"]
