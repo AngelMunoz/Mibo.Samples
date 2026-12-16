@@ -127,6 +127,14 @@ dotnet test FPSSample/Shared.Tests    # run the FPS test suite
 dotnet fantomas .                     # format all F# files (required before commit)
 ```
 
+**Windows ARM64:** run with x64 compatibility mode by passing `-r win-x64 --self-contained`:
+
+```bash
+dotnet run --project Platformer/MonoDX12 -r win-x64 --self-contained
+```
+
+Use `-r win-x64 --self-contained` for `dotnet run` on Windows ARM64. `-r x64` is not a valid RID, and `-r win-x64` alone fails when no x64 .NET runtime is installed.
+
 MonoGame samples build their content with per-sample F# Content Builder projects (`<Sample>/Content/<Sample>.Content.fsproj`). Every client imports `Content/BuildContent.targets`; the builder writes to the client's own `bin`/`obj`, so parallel client builds are safe. There are no `.mgcb` files or mgcb tools — edit `Content/Builder/Builder.fs` to add or change content.
 
 ## Performance Considerations
