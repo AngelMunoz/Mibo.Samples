@@ -188,6 +188,9 @@ let main _ =
           Title = "Mibo Raylib Platformer"
     })
     |> Program.withInput
+#if DEBUG
+    |> Program.withAgent
+#endif
     |> Program.withSubscription subscribe
     |> Program.withTick Msg.Tick
     |> Program.withRenderer(fun () -> Renderer2D.create View.view)

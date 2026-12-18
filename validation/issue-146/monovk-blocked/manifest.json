@@ -1,0 +1,13 @@
+{
+  "second": 1,
+  "file": "frame-01.png",
+  "frame": 60,
+  "totalTimeMs": 999.996,
+  "paused": true,
+  "width": "1280",
+  "height": "720",
+  "bytes": 48682,
+  "sha256": "109042F7F6A50AD1983E638CD98AA84AEF192D5F8A8200336ABBEC698D716E68",
+  "statsFrame": 60,
+  "statsPaused": true
+}
