@@ -147,6 +147,8 @@ A real fix needs Vulkan back-buffer readback work in the MonoGame native backend
 
 Reproduction scripts are in this directory: `wsl-monovk-smoke.sh`, `wsl-monovk-probe.sh`, `wsl-monovk-steps.sh`, and `collect-wsl-evidence.sh`.
 
+A workaround candidate uses `RenderTarget2D.GetData` instead of the back-buffer readback. A five-frame probe passes on the Windows AMD driver and on WSL llvmpipe. The host integration is not done. See [`monogame-vulkan-workaround.md`](monogame-vulkan-workaround.md).
+
 ## Smoke checks
 
 A Raylib instance was also checked against the HTTP basics:
