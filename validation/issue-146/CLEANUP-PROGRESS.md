@@ -40,7 +40,7 @@ State: work in progress. Stack top is local commit `fe0c2d9`. No push has been d
 - `dotnet test Mibo/Mibo.slnx --configuration Debug --no-restore`: 1650 passed, 1 skipped, 0 failed.
 - Added `private` lines in the stack diff: 0.
 - Added XML doc lines in `.fs` files of the stack diff: 0.
-- Visual tests: not run after the API change.
+- Visual tests: MonoGame 6/6 passed and Raylib 6/6 passed after the API change.
 - Agent tests: none yet.
 
 ## Audit correction
