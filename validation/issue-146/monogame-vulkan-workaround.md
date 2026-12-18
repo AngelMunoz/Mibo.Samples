@@ -28,9 +28,10 @@ Implemented path:
 1. `MonoGameDiagnostics.OffscreenScreenshot` owns a `RenderTarget2D` and a `SpriteBatch`.
 2. On Vulkan, the MonoGame hosts draw into the target when the agent or profiler is active.
 3. `Renderer2D` keeps that target across `endCamera`, `drawImmediate`, and the last post-process pass.
-4. `EndDrawAndBlit` binds the backbuffer and blits the target.
-5. `CapturePng` reads the target with `GetData` and encodes the PNG.
-6. DesktopGL and DX12 use the existing path.
+4. The 3D forward pipeline keeps the target as its post-process destination. Shadow passes save and restore the bound target.
+5. `EndDrawAndBlit` binds the backbuffer and blits the target.
+6. `CapturePng` reads the target with `GetData` and encodes the PNG.
+7. DesktopGL and DX12 use the existing path.
 
 ## Probe result
 
@@ -52,8 +53,19 @@ The Platformer MonoVK run now passes with the workaround:
 
 See [`REPORT.md`](REPORT.md), [`monovk`](monovk), and [`monovk-wsl`](monovk-wsl).
 
+## 3D check
+
+The host workaround is shared by 2D and 3D MonoGame games. The 3D path has two extra needs:
+
+- The offscreen target uses `Depth24`, because the 3D forward pass uses depth.
+- `ForwardPipeline` uses the offscreen target as the final post-process destination.
+
+`ShadowPass` already saves and restores the bound render targets. A Platformer3D/MonoVK smoke run confirms that the 3D world and the 2D overlay reach the screenshot. See [`platformer3d-monovk-smoke`](platformer3d-monovk-smoke).
+
 ## Remaining limits
 
-- The workaround covers `Renderer2D`, which the Platformer uses. Other Vulkan renderers were not validated.
+- The 3D post-process destination change compiles but was not live-tested with a 3D sample that emits post-process commands.
+- The workaround does not cover custom 3D pipelines that set their own back-buffer target.
+- The workaround does not cover Vulkan windows that use a custom renderer outside `Renderer2D`, `Renderer3D`, and `ForwardPipeline`.
 - The upstream `MGG_GraphicsDevice_GetBackBufferData` defect remains.
 - The workaround runs on Vulkan only when the agent or profiler is active. Direct calls to `MonoGameDiagnostics.captureScreenshot` keep using the old path.

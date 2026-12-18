@@ -1,0 +1,41 @@
+[
+  {
+    "second": 1,
+    "file": "frame-01.png",
+    "frame": 60,
+    "totalTimeMs": 999.996,
+    "paused": true,
+    "width": "1280",
+    "height": "720",
+    "bytes": 177342,
+    "sha256": "3A2D0C78050E4048433CB5EBA25B9671734569460A41D799FC2C6DB4AAA8B086",
+    "statsFrame": 60,
+    "statsPaused": true
+  },
+  {
+    "second": 2,
+    "file": "frame-02.png",
+    "frame": 120,
+    "totalTimeMs": 1999.992,
+    "paused": true,
+    "width": "1280",
+    "height": "720",
+    "bytes": 38375,
+    "sha256": "B27A1AA52F9E5BBCC939B0AB8FC59045EC16104020780C0B105BB171007BCD6A",
+    "statsFrame": 120,
+    "statsPaused": true
+  },
+  {
+    "second": 3,
+    "file": "frame-03.png",
+    "frame": 180,
+    "totalTimeMs": 2999.988,
+    "paused": true,
+    "width": "1280",
+    "height": "720",
+    "bytes": 189379,
+    "sha256": "992A5241B0A3A8F15749D852660B395084B483A933C8870912CB8A53E15C8009",
+    "statsFrame": 180,
+    "statsPaused": true
+  }
+]

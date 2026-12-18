@@ -379,6 +379,9 @@ let main _ =
           TargetFPS = ValueSome 60
     })
     |> Program.withInput
+#if DEBUG
+    |> Program.withAgent
+#endif
     |> Program.withSubscription subscribe
     |> Program.withTick Tick
     |> Program.withRenderer(fun () ->

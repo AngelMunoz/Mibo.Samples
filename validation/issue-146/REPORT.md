@@ -16,6 +16,7 @@ All branches are local. Nothing was pushed.
 | `feat/146-input-overlay` | `aa806df` | feat: unify input mapping and add synthetic input overlay |
 | `feat/146-agent-bridge` | `f07a65e` | feat: add authenticated localhost agent bridge |
 | `feat/146-agent-bridge` | `d77eff6` | fix: use offscreen render targets for MonoGame Vulkan screenshots |
+| `feat/146-agent-bridge` | `aadf1b0` | fix: support MonoGame Vulkan screenshots for 3D renderers |
 
 `Mibo.Samples` stays on `main`. Its sample wiring and this validation record are on `main`.
 
@@ -27,6 +28,7 @@ All branches are local. Nothing was pushed.
 | `Platformer/MonoDX12` | Pass | 30/30 frames, 1280x720 | **Pass** |
 | `Platformer/MonoVK` (Windows) | Pass | 30/30 frames, 1280x720 | **Pass**, offscreen target |
 | `Platformer/MonoVK` (WSL Debian) | Pass | 30/30 frames, 1280x720 | **Pass**, offscreen target |
+| `Platformer3D/MonoVK` (Windows) | Smoke only | 3/3 frames, 1280x720 | **Smoke pass**, 3D world and HUD |
 
 `Platformer/MonoVK` shares `Platformer/MonoDX12/Program.fs`.
 
@@ -148,6 +150,17 @@ The workaround uses an offscreen `RenderTarget2D` and `GetData` instead of the b
 
 Details and the render-target probe are in [`monogame-vulkan-workaround.md`](monogame-vulkan-workaround.md) and [`rtprobe`](rtprobe).
 
+## 3D check
+
+The Vulkan screenshot defect applies to 3D MonoGame games too. The host workaround is shared, but 3D has two additional needs.
+
+- The offscreen target uses `Depth24`, because the 3D forward pass uses depth.
+- The 3D forward pipeline uses the offscreen target as the final post-process destination. `ShadowPass` already saves and restores the bound target.
+
+Platformer3D does not use post-process commands. I added the Debug agent wiring to `Platformer3D/MonoDX12/Program.fs` and ran a short MonoVK smoke. Directory: [`platformer3d-monovk-smoke`](platformer3d-monovk-smoke). The run captured the 3D world and the 2D HUD/minimap at 1280x720. It ran three frames with no jump pulse. One frame shows the sky during a fall transition. The 3D world is visible in the other frames.
+
+This is a smoke check, not a 30-second 3D validation. The 3D post-process target change compiles but was not live-tested.
+
 ## Smoke checks
 
 A Raylib instance was also checked against the HTTP basics:
@@ -166,11 +179,12 @@ A Raylib instance was also checked against the HTTP basics:
 - `dotnet build Mibo.Samples.slnx --no-restore`: success.
 - Sample suites: 17 + 109 + 105 + 23 + 134 = 388 passed, 0 failed.
 - WSL `dotnet build Platformer/MonoVK/MonoVK.fsproj`: success. A full WSL solution build fails in existing FPSSample shader compilation because `MGFXC` requires Wine on Linux.
+- `dotnet build Platformer3D/MonoVK/MonoVK.fsproj`: success. A 3-frame Windows smoke captured the 3D scene and HUD.
 
 ## Deferred items
 
 - AOT publish validation is deferred. The bridge uses manual JSON and no reflection.
-- The Vulkan workaround covers `Renderer2D`, which Platformer uses. Other Vulkan renderers were not validated.
+- The 3D workaround was smoke-tested without post-process commands. A full 30-second 3D validation was not run. Custom 3D pipelines that set their own back-buffer target are not covered.
 - The upstream `MGG_GraphicsDevice_GetBackBufferData` defect remains. Direct calls to `MonoGameDiagnostics.captureScreenshot` keep the old path.
 - Adaptive hosts compile against the bridge. The live validation used the MVU Platformer hosts.
 
