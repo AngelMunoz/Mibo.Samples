@@ -1,0 +1,37 @@
+Initializing volk.
+Found 24 Vulkan instance extensions.
+Supported Vulkan instance extensions:
+- VK_KHR_device_group_creation
+- VK_KHR_display
+- VK_KHR_external_fence_capabilities
+- VK_KHR_external_memory_capabilities
+- VK_KHR_external_semaphore_capabilities
+- VK_KHR_get_display_properties2
+- VK_KHR_get_physical_device_properties2
+- VK_KHR_get_surface_capabilities2
+- VK_KHR_surface
+- VK_KHR_surface_protected_capabilities
+- VK_KHR_wayland_surface
+- VK_KHR_xcb_surface
+- VK_KHR_xlib_surface
+- VK_EXT_acquire_drm_display
+- VK_EXT_acquire_xlib_display
+- VK_EXT_debug_report
+- VK_EXT_debug_utils
+- VK_EXT_direct_mode_display
+- VK_EXT_display_surface_counter
+- VK_EXT_headless_surface
+- VK_EXT_surface_maintenance1
+- VK_EXT_swapchain_colorspace
+- VK_KHR_portability_enumeration
+- VK_LUNARG_direct_driver_loading
+Found 2 Vulkan instance extensions required by SDL.
+Retrieved Vulkan instance extensions required by SDL:
+- VK_KHR_surface
+- VK_KHR_xlib_surface
+[Mibo.Agent] Listening on http://127.0.0.1:34615 token=E76FB4FC517DAC7472BC56C13D29D82D (docs: /llms.txt)
+Vulkan instance version: 1.4.309
+Selected GPU: llvmpipe (LLVM 19.1.7, 256 bits)
+Supported Vulkan API version: 1.4.305
+VK_GOOGLE_user_type is not supported by this driver!
+Swapchain out of date. Recreating swapchain...

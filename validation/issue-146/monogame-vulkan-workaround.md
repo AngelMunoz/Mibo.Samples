@@ -1,6 +1,6 @@
 # MonoGame Vulkan screenshot workaround
 
-This is a short static check and a small probe. It is not an integrated fix.
+This document records the static finding, the render-target probe, and the implemented workaround.
 
 ## Static finding
 
@@ -17,39 +17,43 @@ Key points:
 
 The failure follows the first Vulkan screenshot request. It occurs with the AMD proprietary driver and with Mesa llvmpipe.
 
-## Candidate workaround: RenderTarget2D.GetData
+## Workaround
 
-`RenderTarget2D.GetData` uses `MGG_Texture_GetData`, not `MGG_GraphicsDevice_GetBackBufferData`. The texture path calls `MGVK_FlushCommands`, which submits the active command buffer with a fence and no swapchain semaphores. It then restarts the command buffer. It does not consume the acquire semaphore again.
+`RenderTarget2D.GetData` uses `MGG_Texture_GetData`, not `MGG_GraphicsDevice_GetBackBufferData`. The texture path uses `MGVK_FlushCommands`, which submits the active command buffer with a fence and no swapchain semaphores. It then restarts the command buffer. It does not consume the acquire semaphore again.
 
-`MGG_Texture_GetData` is at `E:\MonoGame\native\monogame\vulkan\MGG_Vulkan.cpp:5538-5588`. `MGVK_FlushCommands` is at `MGG_Vulkan.cpp:1181-1207`.
+The readback must happen after the target is blitted. The blit samples the target, which makes `texture->frame == device->frame`. `MGG_Texture_GetData` then flushes the current frame. Without the blit first, the readback returns the previous frame.
+
+Implemented path:
+
+1. `MonoGameDiagnostics.OffscreenScreenshot` owns a `RenderTarget2D` and a `SpriteBatch`.
+2. On Vulkan, the MonoGame hosts draw into the target when the agent or profiler is active.
+3. `Renderer2D` keeps that target across `endCamera`, `drawImmediate`, and the last post-process pass.
+4. `EndDrawAndBlit` binds the backbuffer and blits the target.
+5. `CapturePng` reads the target with `GetData` and encodes the PNG.
+6. DesktopGL and DX12 use the existing path.
 
 ## Probe result
 
-The probe is in [`rtprobe`](rtprobe). It creates a 640x360 `RenderTarget2D`, clears it to Crimson, reads it with `GetData`, and repeats for five frames.
+The probe is in [`rtprobe`](rtprobe). It clears a 640x360 target to a new color each frame, blits the target to the back buffer, then reads it with `GetData` for five frames.
 
 | Platform | Backend | GPU | Result |
 | --- | --- | --- | --- |
-| Windows | Vulkan | AMD Radeon(TM) Graphics | 5/5 readbacks OK, clean exit |
-| WSL Debian 13 | Vulkan | llvmpipe (LLVM 19.1.7) | 5/5 readbacks OK, clean exit |
+| Windows | Vulkan | AMD Radeon(TM) Graphics | 5/5 current-frame reads, clean exit |
+| WSL Debian 13 | Vulkan | llvmpipe (LLVM 19.1.7) | 5/5 current-frame reads, clean exit |
 
-The pixel value is `{R:220 G:20 B:60 A:255}` on every frame. Logs: [`windows-run.log`](rtprobe/windows-run.log) and [`wsl-run.log`](rtprobe/wsl-run.log).
+Expected colors were `{R:10 G:20 B:60 A:255}` through `{R:90 G:20 B:60 A:255}`. Every read matched the current frame. Logs: [`windows-run.log`](rtprobe/windows-run.log) and [`wsl-run.log`](rtprobe/wsl-run.log).
 
-The probe proves that Vulkan render-target readback works on both drivers. It does not prove that a full Mibo screenshot integration works.
+## Validation result
 
-## Integration sketch
+The Platformer MonoVK run now passes with the workaround:
 
-For Vulkan screenshots only:
+- Windows, AMD Radeon: 30 frames, 1280x720, chunk counter 49 to 56 to 63.
+- WSL Debian, llvmpipe: 30 frames, 1280x720, chunk counter 49 to 56.
 
-1. Draw the scene into an offscreen `RenderTarget2D`.
-2. Read the render target with `GetData`.
-3. Encode the PNG.
-4. Blit the render target to the backbuffer for the normal Present.
+See [`REPORT.md`](REPORT.md), [`monovk`](monovk), and [`monovk-wsl`](monovk-wsl).
 
-Keep the old `GetBackBufferData` path for DesktopGL and DX12. Gate the new path with `PlatformInfo.GraphicsBackend = GraphicsBackend.Vulkan`.
+## Remaining limits
 
-The integration needs one more check. `MGG_Texture_GetData` flushes the active command buffer. The real Platformer renderers and the backbuffer blit must remain correct after that flush. The probe used only `Clear`.
-
-## Other options
-
-- Patch `MGG_GraphicsDevice_GetBackBufferData` upstream and rebuild the native library. This is cleaner but needs a native MonoGame build.
-- Use an OS-level window screenshot for validation only. This bypasses the bridge and does not test the in-game capture path.
+- The workaround covers `Renderer2D`, which the Platformer uses. Other Vulkan renderers were not validated.
+- The upstream `MGG_GraphicsDevice_GetBackBufferData` defect remains.
+- The workaround runs on Vulkan only when the agent or profiler is active. Direct calls to `MonoGameDiagnostics.captureScreenshot` keep using the old path.

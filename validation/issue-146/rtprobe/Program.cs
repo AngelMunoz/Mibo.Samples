@@ -7,6 +7,7 @@ internal sealed class ProbeGame : Game
 {
     private readonly GraphicsDeviceManager graphics;
     private RenderTarget2D target;
+    private SpriteBatch spriteBatch;
     private int frame;
 
     public ProbeGame()
@@ -30,6 +31,7 @@ internal sealed class ProbeGame : Game
             false,
             SurfaceFormat.Color,
             DepthFormat.None);
+        spriteBatch = new SpriteBatch(GraphicsDevice);
         Console.WriteLine("rt-created");
     }
 
@@ -42,16 +44,23 @@ internal sealed class ProbeGame : Game
     {
         base.Draw(gameTime);
 
+        var expected = new Color(10 + frame * 20, 20, 60, 255);
         GraphicsDevice.SetRenderTarget(target);
-        GraphicsDevice.Clear(Color.Crimson);
+        GraphicsDevice.Clear(expected);
         GraphicsDevice.SetRenderTarget(null);
+
+        spriteBatch.Begin(SpriteSortMode.Immediate, BlendState.Opaque);
+        spriteBatch.Draw(target, new Rectangle(0, 0, 640, 360), Color.White);
+        spriteBatch.End();
 
         var pixels = new Color[640 * 360];
         try
         {
             target.GetData(pixels);
+            var actual = pixels[640 * 180 + 320];
+            var match = actual == expected;
             Console.WriteLine(
-                $"frame={frame} read-ok first={pixels[0]} center={pixels[640 * 180 + 320]}");
+                $"frame={frame} read-ok expected={expected} center={actual} match={match}");
         }
         catch (Exception ex)
         {

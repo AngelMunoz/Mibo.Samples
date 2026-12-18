@@ -31,15 +31,15 @@ Retrieved Vulkan instance extensions required by SDL:
 - VK_KHR_xlib_surface
 backend=Vulkan
 rt-created
-frame=0 read-ok first={R:220 G:20 B:60 A:255} center={R:220 G:20 B:60 A:255}
+frame=0 read-ok expected={R:10 G:20 B:60 A:255} center={R:10 G:20 B:60 A:255} match=True
 frame=1 draw-done
-frame=1 read-ok first={R:220 G:20 B:60 A:255} center={R:220 G:20 B:60 A:255}
+frame=1 read-ok expected={R:30 G:20 B:60 A:255} center={R:30 G:20 B:60 A:255} match=True
 frame=2 draw-done
-frame=2 read-ok first={R:220 G:20 B:60 A:255} center={R:220 G:20 B:60 A:255}
+frame=2 read-ok expected={R:50 G:20 B:60 A:255} center={R:50 G:20 B:60 A:255} match=True
 frame=3 draw-done
-frame=3 read-ok first={R:220 G:20 B:60 A:255} center={R:220 G:20 B:60 A:255}
+frame=3 read-ok expected={R:70 G:20 B:60 A:255} center={R:70 G:20 B:60 A:255} match=True
 frame=4 draw-done
-frame=4 read-ok first={R:220 G:20 B:60 A:255} center={R:220 G:20 B:60 A:255}
+frame=4 read-ok expected={R:90 G:20 B:60 A:255} center={R:90 G:20 B:60 A:255} match=True
 frame=5 draw-done
 request-exit
 exited

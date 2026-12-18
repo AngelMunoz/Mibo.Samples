@@ -1,0 +1,24 @@
+Initializing volk.
+Found 13 Vulkan instance extensions.
+Supported Vulkan instance extensions:
+- VK_KHR_device_group_creation
+- VK_KHR_external_fence_capabilities
+- VK_KHR_external_memory_capabilities
+- VK_KHR_external_semaphore_capabilities
+- VK_KHR_get_physical_device_properties2
+- VK_KHR_get_surface_capabilities2
+- VK_KHR_surface
+- VK_KHR_win32_surface
+- VK_EXT_debug_report
+- VK_EXT_debug_utils
+- VK_EXT_swapchain_colorspace
+- VK_KHR_portability_enumeration
+- VK_LUNARG_direct_driver_loading
+Found 2 Vulkan instance extensions required by SDL.
+Retrieved Vulkan instance extensions required by SDL:
+- VK_KHR_surface
+- VK_KHR_win32_surface
+[Mibo.Agent] Listening on http://127.0.0.1:61629 token=269FA22E2609C2A7B871BA65F0A4738D (docs: /llms.txt)
+Vulkan instance version: 1.4.309
+Selected GPU: AMD Radeon(TM) Graphics
+Supported Vulkan API version: 1.4.315
