@@ -114,6 +114,8 @@ Isolation:
 
 This is a documented blocker, not a passed validation. I did not use a different capture method to hide it.
 
+The Windows machine exposes one Vulkan physical device. `vulkaninfo --summary` reports an AMD Radeon(TM) Graphics device with the AMD proprietary driver 26.12.1, Vulkan 1.4.315, and conformance 1.4.0.0. The saved output is in [`monovk-blocked/windows-vulkaninfo.txt`](monovk-blocked/windows-vulkaninfo.txt). The WSL run uses Mesa llvmpipe 25.0.7. The failure therefore repeats across the Windows AMD driver and the WSL software driver. That evidence points to the MonoGame Vulkan screenshot path more than a single faulty Windows driver. A native Linux hardware Vulkan driver remains untested.
+
 ## WSL Debian re-test
 
 The Windows hypothesis was that MonoGame Vulkan works better on Linux. I re-tested in WSL Debian.
