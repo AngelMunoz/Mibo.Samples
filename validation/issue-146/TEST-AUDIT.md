@@ -11,6 +11,21 @@ Audit date: 2026-12-18. Stack top: `2bd6123`. No stack code changed in this audi
 
 The new code does not follow this direction. New tests are isolated calls to parsing helpers. The new bridge, overlay, and agent flow have no tests.
 
+## Coverage of the current stack
+
+The feature covers all four host lanes:
+
+| Model | Raylib | MonoGame |
+| --- | --- | --- |
+| MVU | `Mibo.Raylib.Mvu/Elmish.Runtime.fs` | `Mibo.MonoGame.Mvu/Runtime.fs` |
+| Adaptive | `Mibo.Raylib.Adaptive/Adaptive.Runtime.fs` | `Mibo.MonoGame.Adaptive/Adaptive.Runtime.fs` |
+
+The public builders exist for both models: `Program.withAgent`/`withAgentWith` and `AdaptiveProgram.withAgent`/`withAgentWith`. All four hosts construct `InputOverlay` and `AgentServer`. The MonoGame lanes also include the Vulkan screenshot workaround and the 3D forward-pipeline target fix.
+
+Current live validation covers only the MVU model: Raylib, MonoDX12, MonoVK, and a MonoVK 3D smoke. The Adaptive hosts compile but have no live run. The feature should keep all four lanes.
+
+CI excludes the visual test projects. `.github/workflows/ci.yml:34-37` says the visual tests need a window and graphics device and stays out of the GPU-free job.
+
 ## Current test changes in the stack
 
 The stack changes 3 test files.
@@ -65,9 +80,17 @@ The screenshot visual tests are use cases through the public renderer and captur
 
 Use one public-path integration suite per host lane, not batches of isolated helper tests.
 
+Split by window requirement:
+
+- Windowless checks go in the normal CI test suite. They must use public API only.
+- Windowed checks go in the visual/non-CI test lane. They must use public host APIs.
+- No new internal test hooks.
+
 ### 1. Agent bridge use case
 
-Run a minimal real game through `Program.withAgentWith` with a hidden window.
+Run a minimal real game through `Program.withAgentWith` with a hidden window in the non-CI lane.
+
+Cover at least one MVU lane and one Adaptive lane, and at least one Raylib and one MonoGame lane. A small matrix of Raylib MVU and MonoGame Adaptive covers both models and both backends. All four feature lanes stay in the code.
 
 Drive it over HTTP only:
 
@@ -83,7 +106,7 @@ This exercises the bridge, input parser, overlay, input mapper, screenshot captu
 
 ### 2. Input mapping use case
 
-Use a public `InputMap` with a real host subscription. Send input through the agent API:
+Use a public `InputMap` with a real host subscription in the same windowed lane. Send input through the agent API:
 
 - Press and hold a key. Assert `Held` and `Started`.
 - Press a synonym binding. Assert that no second `Started` fires.
@@ -108,11 +131,15 @@ Add one agent-level screenshot use case that runs on MonoVK in Windows CI. It sh
 
 The Platformer 30-frame validation is a use case through the public agent API. Keep it. It is not a substitute for a repeatable test suite because it uses a random world and a manual driver.
 
-## Open questions for the test design
+### 5. Windowless CI candidates
 
-- Should the integration suite run a real hidden window in the normal `dotnet test` run, or in a separate opt-in project like the visual tests?
-- Should the agent test use Raylib only, MonoGame only, or both backends?
-- Do we keep the Platformer 30-frame script as a manual verification artifact, or turn its driver into an automated use-case test?
+- `AdaptiveHeadless.Initialize`: a windowless public path. A use-case test can initialize an adaptive program and check the first frame or first step behavior.
+- Public `InputMap` and `ActionState` mapping scenarios: windowless, but pre-existing tests already cover part of this API.
+- The agent bridge host itself cannot run without a window. It should not get a fake windowless unit test.
+
+Delete `parseTests` from `Mibo.Core.Tests`. Key parsing belongs in the windowed agent input use case.
+
+Migrate or remove the five internal `buildActions` cases once `buildActions` is hidden.
 
 ## Facts that support the plan
 
