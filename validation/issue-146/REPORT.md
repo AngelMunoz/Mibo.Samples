@@ -48,6 +48,20 @@ No game-specific state, save file, or debug endpoint was used. No human input wa
 
 The 30 screenshots in each passing directory are one second apart in simulated time. Each PNG is a direct response from `GET /screenshot`.
 
+Reproduce the runs from the repository root after `dotnet build Mibo.Samples.slnx`:
+
+```powershell
+./validation/issue-146/run-platformer-pulse-validation.ps1 `
+  -Exe Platformer/Raylib/bin/Debug/net11.0/Raylib.exe `
+  -Label raylib -PulseStart 30 -PulsePeriod 75 -PulseHold 35 -OffsetFrames 30
+
+./validation/issue-146/run-platformer-pulse-validation.ps1 `
+  -Exe Platformer/MonoDX12/bin/Debug/net11.0-windows/MonoDX12.exe `
+  -Label monodx12 -PulseStart 30 -PulsePeriod 75 -PulseHold 35
+```
+
+The world seed is random for each process. A new run can produce a different world.
+
 ### Capture layout
 
 | Run | Warm-up | Frame numbers | Simulated time | Output |
