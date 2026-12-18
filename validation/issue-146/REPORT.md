@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-18
 
-**Status:** Raylib and MonoDX12 pass the full 30-second validation. MonoVK is blocked by its Vulkan screenshot path.
+**Status:** Raylib and MonoDX12 pass the full 30-second validation. MonoVK is blocked by its Vulkan screenshot path on Windows and on WSL Debian.
 
 **Result:** An agent can drive the Raylib and MonoDX12 builds of `Platformer` with natural controls. It crosses chasms without user interaction. The 30 one-second frames show the player's advance.
 
@@ -25,6 +25,7 @@ All branches are local. Nothing was pushed.
 | `Platformer/Raylib` | Pass | 30/30 frames, 1280x720 | **Pass** |
 | `Platformer/MonoDX12` | Pass | 30/30 frames, 1280x720 | **Pass** |
 | `Platformer/MonoVK` | Input and step pass while no screenshot is requested | 1 frame, then a step timeout | **Blocked** on Vulkan screenshot capture |
+| `Platformer/MonoVK` in WSL Debian | Input and step pass while no screenshot is requested | 1 frame, then a step timeout | **Blocked** on Vulkan screenshot capture |
 
 `Platformer/MonoVK` shares `Platformer/MonoDX12/Program.fs`. The wiring is correct. The blocker is below the bridge, in the MonoGame Vulkan back-buffer capture path.
 
@@ -112,6 +113,37 @@ Isolation:
 - The native Vulkan back-buffer readback was not verified by the issue research. This run exposes a failure in that path.
 
 This is a documented blocker, not a passed validation. I did not use a different capture method to hide it.
+
+## WSL Debian re-test
+
+The Windows hypothesis was that MonoGame Vulkan works better on Linux. I re-tested in WSL Debian.
+
+Evidence is in [`monovk-wsl-blocked`](monovk-wsl-blocked). The environment was:
+
+- Debian GNU/Linux 13 (trixie), WSL2 kernel 6.18.58.1.
+- .NET SDK 11.0.101.
+- WSLg display `DISPLAY=:0` and `WAYLAND_DISPLAY=wayland-0`.
+- Vulkan loader 1.4.309, Mesa 25.0.7, and the `lvp` ICD.
+- The game reported `Selected GPU: llvmpipe (LLVM 19.1.7, 256 bits)`.
+
+I copied `Mibo.Samples` and its git metadata into `/home/daniel/repos/Mibo.Samples`. `dotnet build Platformer/MonoVK/MonoVK.fsproj` succeeded. The full solution build failed in existing FPSSample content shader compilation because `MGFXC` requires Wine on Linux. That failure is unrelated to the bridge.
+
+Test matrix:
+
+| Setup | Result |
+| --- | --- |
+| Xlib surface, default ICD selection | Step 60 frames: 200. Screenshot: 200. Next step: timeout. |
+| SDL Wayland surface | Step 60 frames: 200. Screenshot: 200. Next step: timeout. |
+| Wayland plus `VK_ICD_FILENAMES=lvp_icd.json` | Step 60 frames: 200. Screenshot: 200. Next step: timeout. |
+| `gfxstream_vk_icd.json` only | Startup fails: the ICD lacks `VK_KHR_surface`. |
+| Screenshot at frame 0, then step | Screenshot: 200. The next step times out and `/stats` leaves `stepInFlight=true`. |
+| Five 60-frame steps with input, no screenshots | All 200, frames 60..300. `/quit` returns 202 and the process exits. |
+
+The WSL run has the same failure as Windows. The failure follows the first Vulkan screenshot request. Driving, stepping, input, and quit work before that request. I did not find a working capture combination with the available WSL Vulkan drivers or either display surface.
+
+A real fix needs Vulkan back-buffer readback work in the MonoGame native backend or a different capture path. That is separate from the agent bridge and the DesktopGL `5nwv` fix.
+
+Reproduction scripts are in this directory: `wsl-monovk-smoke.sh`, `wsl-monovk-probe.sh`, `wsl-monovk-steps.sh`, and `collect-wsl-evidence.sh`.
 
 ## Smoke checks
 

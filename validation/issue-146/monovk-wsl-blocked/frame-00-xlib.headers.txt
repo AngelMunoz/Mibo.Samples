@@ -1,0 +1,9 @@
+HTTP/1.1 200 OK
+Content-Type: image/png
+Content-Length: 53437
+Cache-Control: no-store
+Connection: close
+X-Mibo-Frame: 0
+X-Mibo-Width: 1280
+X-Mibo-Height: 720
+

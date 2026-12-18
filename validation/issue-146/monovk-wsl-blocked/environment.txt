@@ -1,0 +1,23 @@
+OS: Debian GNU/Linux 13 (trixie)
+Kernel: Linux Win11-AceMag 6.18.58.1-microsoft-standard-WSL2 #1 SMP PREEMPT_DYNAMIC Tue Oct 27 00:24:11 UTC 2026 x86_64 GNU/Linux
+SDK: 11.0.101
+Dotnet SDKs:
+8.0.428 [/home/daniel/.local/share/dotnetup/dotnet/sdk]
+10.0.404 [/home/daniel/.local/share/dotnetup/dotnet/sdk]
+11.0.100 [/home/daniel/.local/share/dotnetup/dotnet/sdk]
+11.0.101 [/home/daniel/.local/share/dotnetup/dotnet/sdk]
+Displays: DISPLAY=:0 WAYLAND_DISPLAY=wayland-0 XDG_RUNTIME_DIR=/run/user/1000
+GPU DRI:
+total 0
+crw-rw---- 1 root video  226,   0 Dec 18 13:56 card0
+crw-rw---- 1 root render 226, 128 Dec 18 13:56 renderD128
+Vulkan ICDs:
+gfxstream_vk_icd.json
+intel_hasvk_icd.json
+intel_icd.json
+lvp_icd.json
+nouveau_icd.json
+radeon_icd.json
+virtio_icd.json
+Vulkan loader:
+	libvulkan.so.1 (libc6,x86-64) => /lib/x86_64-linux-gnu/libvulkan.so.1
