@@ -54,7 +54,7 @@ let main argv =
         | None -> ()
       | _ -> ())
 
-    source.Process()
+    source.Process() |> ignore
 
     printfn
       "GCs: %d  (typed: blocking %d, background %d)"

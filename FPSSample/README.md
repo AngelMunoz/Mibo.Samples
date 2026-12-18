@@ -38,7 +38,7 @@ MonoGame requires platform-specific host packages (`MonoGame.Framework.DesktopGL
 
 ### Why the MonoGame thin clients?
 
-MonoGame requires platform-specific host packages (`MonoGame.Framework.DesktopGL` vs `MonoGame.Framework.WindowsDX` etc.) that can't coexist in a single project. `MonoGL` (DesktopGL) runs on any .NET 10 platform (Windows, Linux, macOS) using OpenGL; `MonoDX11` and `MonoDX12` target Windows with DirectX; `MonoVK` targets Vulkan. They all share the same `MonoShared/` code and differ only in the framework package and a Windows-only `.fsproj` configuration. This lets you choose your native backend without touching game code.
+MonoGame requires platform-specific host packages (`MonoGame.Framework.DesktopGL` vs `MonoGame.Framework.WindowsDX` etc.) that can't coexist in a single project. `MonoGL` (DesktopGL) runs on any .NET 11 platform (Windows, Linux, macOS) using OpenGL; `MonoDX11` and `MonoDX12` target Windows with DirectX; `MonoVK` targets Vulkan. They all share the same `MonoShared/` code and differ only in the framework package and a Windows-only `.fsproj` configuration. This lets you choose your native backend without touching game code.
 
 ## Running
 

@@ -6,7 +6,7 @@
   -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <TargetFramework>net10.0-windows</TargetFramework>
+    <TargetFramework>net11.0-windows</TargetFramework>
     <RollForward>Major</RollForward>
     <PublishReadyToRun>false</PublishReadyToRun>
     <TieredCompilation>false</TieredCompilation>
@@ -34,7 +34,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Shared\Shared.fsproj" />
     <ProjectReference Include="..\..\Mibo\src\Mibo.MonoGame.Mvu\Mibo.MonoGame.Mvu.fsproj" />
-    <PackageReference Include="MonoGame.Framework.WindowsDX" Version="3.8.6" />
+    <PackageReference Include="MonoGame.Framework.WindowsDX" />
   </ItemGroup>
   <!-- Raw .glbs + mannequin texture for runtime animation loading (same as
        the DX12 client — referenced from Platformer3D, never duplicated). -->

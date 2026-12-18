@@ -7,7 +7,7 @@
   -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework>net11.0</TargetFramework>
     <RollForward>Major</RollForward>
     <PublishReadyToRun>false</PublishReadyToRun>
     <TieredCompilation>false</TieredCompilation>
@@ -32,10 +32,10 @@
   <ItemGroup>
     <ProjectReference Include="..\Shared\Shared.fsproj" />
     <ProjectReference Include="..\..\Mibo\src\Mibo.MonoGame.Adaptive\Mibo.MonoGame.Adaptive.fsproj" />
-    <PackageReference Include="MonoGame.Framework.Native" Version="3.8.6" />
-    <PackageReference Include="MonoGame.Runtime.Windows.Vulkan" Version="3.8.6" />
-    <PackageReference Include="MonoGame.Runtime.Mac.Vulkan" Version="3.8.6" />
-    <PackageReference Include="MonoGame.Runtime.Linux.Vulkan" Version="3.8.6" />
+    <PackageReference Include="MonoGame.Framework.Native" />
+    <PackageReference Include="MonoGame.Runtime.Windows.Vulkan" />
+    <PackageReference Include="MonoGame.Runtime.Mac.Vulkan" />
+    <PackageReference Include="MonoGame.Runtime.Linux.Vulkan" />
   </ItemGroup>
 
   <Import Project="..\Content\BuildContent.targets" />

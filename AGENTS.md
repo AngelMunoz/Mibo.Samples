@@ -120,6 +120,12 @@ A sample fix often requires a concurrent framework change. Work in both repos, v
 
 ## Building, Running & Testing
 
+All sample projects target `net11.0` or `net11.0-windows`. The repository requires the .NET 11 SDK; `global.json` sets `11.0.101` as the minimum and rolls forward within .NET 11.
+
+Repository projects use Central Package Management. Put package versions in `Directory.Packages.props`, not on `PackageReference` items. Do not pin `FSharp.Core` in samples; root `Directory.Build.targets` restores the F# SDK default reference under CPM.
+
+Samples share the root `dotnet-tools.json`; do not add project-level `.config/dotnet-tools.json` files.
+
 ```bash
 dotnet build                          # build everything
 dotnet run --project Platformer/Raylib  # run a sample

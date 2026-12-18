@@ -1,0 +1,8 @@
+<Project>
+  <!-- Central Package Management disables the F# SDK implicit FSharp.Core
+       reference. Samples are consumers, so restore the SDK default version
+       instead of pinning FSharp.Core in Directory.Packages.props. -->
+  <ItemGroup Condition="'$(MSBuildProjectExtension)' == '.fsproj'">
+    <PackageReference Include="FSharp.Core" VersionOverride="$(FSCorePackageVersion)" ExcludeAssets="contentFiles" />
+  </ItemGroup>
+</Project>

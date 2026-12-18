@@ -161,7 +161,7 @@ func Main() int32 {
     var init = FuncConvert.FromFunc[AdaptiveFrameContext, AdaptiveInit[RenderFrame]]((ctx AdaptiveFrameContext) -> {
         world.Assets = loadAssets()
         world.Lighting = LightContext2D(nil, nil, nil, nil, nil, FSharpOption[float32](0.05f), FSharpOption[float32](2000f))
-        world.Camera2D = Camera2D.create(
+        world.Camera2D = Mibo.Elmish.Camera2D.create(
             camTarget(world.Player.Position.X, world.Player.Position.Y),
             1f,
             Vector2(float32(viewportWidth()), float32(viewportHeight())))

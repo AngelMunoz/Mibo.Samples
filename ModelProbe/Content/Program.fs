@@ -12,7 +12,7 @@ let main argv =
     eprintfn "Pass builder arguments, for example:"
 
     eprintfn
-      "  build -p WindowsDX12 -s ../../assets -o ../MonoDX12/bin/Debug/net10.0-windows -i ../MonoDX12/obj/Debug/net10.0-windows"
+      "  build -p WindowsDX12 -s ../../assets -o ../MonoDX12/bin/Debug/net11.0-windows -i ../MonoDX12/obj/Debug/net11.0-windows"
 
     -1
   else

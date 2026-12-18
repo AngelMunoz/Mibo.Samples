@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework>net11.0</TargetFramework>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
     <SelfContained>false</SelfContained>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
@@ -19,16 +19,16 @@
     <Compile Include="Program.fs" />
   </ItemGroup>
   <ItemGroup>
-    <PackageReference Include="MonoGame.Framework.Content.Pipeline" Version="3.8.6" />
-    <PackageReference Include="MonoGame.Framework.Native" Version="3.8.6" PrivateAssets="All" />
-    <PackageReference Include="MonoGame.Library.FreeType" Version="2.13.2.5" />
-    <PackageReference Include="MonoGame.Library.MojoShader" Version="1.0.0.7" />
-    <PackageReference Include="MonoGame.Tool.Basisu" Version="2.0.2.3" />
-    <PackageReference Include="MonoGame.Tool.Crunch" Version="1.0.4.8" />
-    <PackageReference Include="MonoGame.Tool.Dxc" Version="1.9.2607.1" />
-    <PackageReference Include="MonoGame.Tool.FFmpeg" Version="7.0.0.11" />
-    <PackageReference Include="MonoGame.Tool.FFprobe" Version="7.0.0.11" />
-    <PackageReference Include="AssimpNetter" Version="6.0.5.0" ExcludeAssets="native;build" />
-    <PackageReference Include="MonoGame.Library.Assimp" Version="6.0.5.1" />
+    <PackageReference Include="MonoGame.Framework.Content.Pipeline" />
+    <PackageReference Include="MonoGame.Framework.Native" PrivateAssets="All" />
+    <PackageReference Include="MonoGame.Library.FreeType" />
+    <PackageReference Include="MonoGame.Library.MojoShader" />
+    <PackageReference Include="MonoGame.Tool.Basisu" />
+    <PackageReference Include="MonoGame.Tool.Crunch" />
+    <PackageReference Include="MonoGame.Tool.Dxc" />
+    <PackageReference Include="MonoGame.Tool.FFmpeg" />
+    <PackageReference Include="MonoGame.Tool.FFprobe" />
+    <PackageReference Include="AssimpNetter" ExcludeAssets="native;build" />
+    <PackageReference Include="MonoGame.Library.Assimp" />
   </ItemGroup>
 </Project>

@@ -9,7 +9,7 @@ module BoneProbe.Xnb
 // tail on the per-model path but ZERO rows on the instanced paths.
 //
 // Usage: dotnet run --project BoneProbe -- xbones <content-root> <asset-name> [raw-bone-count]
-//   e.g. xbones Platformer3D/MonoDX12/bin/Debug/net10.0-windows/Content
+//   e.g. xbones Platformer3D/MonoDX12/bin/Debug/net11.0-windows/Content
 //            kenney_platformer-kit/Models/character-oozi 6
 
 open System

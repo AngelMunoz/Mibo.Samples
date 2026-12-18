@@ -23,7 +23,7 @@ The `Mibo/` directory contains the [Mibo](https://github.com/AngelMunoz/Mibo) fr
 
 ## Prerequisites
 
-- .NET SDK 10 or later
+- .NET SDK 11 or later
 - A working OpenGL setup
 
 ## Samples
@@ -189,7 +189,7 @@ dotnet run --project BoneProbe -- raw assets/kenney_platformer-kit/Models/charac
 
 Controls: **`-v full|summary`** (detail level), **`-f <name>`** (substring filter on node/bone/clip names).
 
-> Uses the `MonoGame.Framework.DesktopGL` (OpenGL) backend, so `BoneProbe` runs cross-platform on any .NET 8+ runtime.
+> Uses the `MonoGame.Framework.DesktopGL` (OpenGL) backend, so `BoneProbe` runs cross-platform on any .NET 11+ runtime.
 
 ### AnimatedInstancing
 

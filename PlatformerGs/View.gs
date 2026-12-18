@@ -86,7 +86,7 @@ func renderView(ctx GameContext, frame RenderFrame, buffer RenderBuffer2D) {
     var sunPos = Vector2(orbs.X, orbs.Y)
     var moonPos = Vector2(orbs.Z, orbs.W)
 
-    var viewBounds = Camera2D.viewportBounds(in camera, float32(ctx.WindowWidth), float32(ctx.WindowHeight))
+    var viewBounds = Mibo.Elmish.Camera2D.viewportBounds(in camera, float32(ctx.WindowWidth), float32(ctx.WindowHeight))
 
     // Sky gradient (screen space, behind everything).
     buffer.AddRectGradientV(0, 0, ctx.WindowWidth, ctx.WindowHeight, sky.Top, sky.Bot, -1000)

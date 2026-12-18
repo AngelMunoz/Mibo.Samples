@@ -2,7 +2,7 @@
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework>net11.0</TargetFramework>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
     <IsPackable>false</IsPackable>
   </PropertyGroup>
@@ -59,7 +59,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Mibo\src\Mibo.Raylib.Mvu\Mibo.Raylib.Mvu.fsproj" />
     <ProjectReference Include="..\Mibo\src\Mibo.Markup\Mibo.Markup.fsproj" />
-    <PackageReference Include="FSharp.Control.Reactive" Version="6.1.2" />
+    <PackageReference Include="FSharp.Control.Reactive" />
   </ItemGroup>
 
 </Project>

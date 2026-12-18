@@ -389,7 +389,7 @@ func updateCamera(w World, dt float32) {
     var c = w.Camera2D
     var goal = desiredTarget(c.Target, camTarget(w.Player.Position.X, w.Player.Position.Y))
     var factor = 1f - MathF.Exp(-followRate() * dt)
-    Camera2D.smoothFollow(in c, goal, factor)
+    Mibo.Elmish.Camera2D.smoothFollow(ref c, goal, factor)
     w.Camera2D = c
 }
 

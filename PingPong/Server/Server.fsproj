@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework>net11.0</TargetFramework>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
     <IsPackable>false</IsPackable>
   </PropertyGroup>
@@ -15,6 +15,6 @@
     <ProjectReference Include="..\..\Mibo\src\Mibo.Mvu\Mibo.Mvu.fsproj" />
   </ItemGroup>
   <ItemGroup>
-    <PackageReference Include="IcedTasks" Version="0.11.9" />
+    <PackageReference Include="IcedTasks" />
   </ItemGroup>
 </Project>
