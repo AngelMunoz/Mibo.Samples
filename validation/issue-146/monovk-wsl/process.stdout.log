@@ -29,9 +29,10 @@ Found 2 Vulkan instance extensions required by SDL.
 Retrieved Vulkan instance extensions required by SDL:
 - VK_KHR_surface
 - VK_KHR_xlib_surface
-[Mibo.Agent] Listening on http://127.0.0.1:34615 token=E76FB4FC517DAC7472BC56C13D29D82D (docs: /llms.txt)
+[Mibo.Agent] Listening on http://127.0.0.1:34615 token=<redacted> (docs: /llms.txt)
 Vulkan instance version: 1.4.309
 Selected GPU: llvmpipe (LLVM 19.1.7, 256 bits)
 Supported Vulkan API version: 1.4.305
 VK_GOOGLE_user_type is not supported by this driver!
 Swapchain out of date. Recreating swapchain...
+

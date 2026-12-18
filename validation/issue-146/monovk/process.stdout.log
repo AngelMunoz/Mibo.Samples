@@ -18,7 +18,8 @@ Found 2 Vulkan instance extensions required by SDL.
 Retrieved Vulkan instance extensions required by SDL:
 - VK_KHR_surface
 - VK_KHR_win32_surface
-[Mibo.Agent] Listening on http://127.0.0.1:61629 token=269FA22E2609C2A7B871BA65F0A4738D (docs: /llms.txt)
+[Mibo.Agent] Listening on http://127.0.0.1:61629 token=<redacted> (docs: /llms.txt)
 Vulkan instance version: 1.4.309
 Selected GPU: AMD Radeon(TM) Graphics
 Supported Vulkan API version: 1.4.315
+
