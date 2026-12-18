@@ -67,14 +67,13 @@ module LayeredMap =
     height
     (cellSize: Vector2)
     (origin: Vector2)
-    : LayeredMap<'T> =
-    {
-      Width = width
-      Height = height
-      CellSize = cellSize
-      Origin = origin
-      Layers = Dictionary()
-    }
+    : LayeredMap<'T> = {
+    Width = width
+    Height = height
+    CellSize = cellSize
+    Origin = origin
+    Layers = Dictionary()
+  }
 
   let getOrAddLayer
     index
@@ -696,10 +695,12 @@ module MapModel =
   let private tryProcedural
     (cfg: WorldConfig)
     (seed: int)
-    : struct (LayeredMap<MapTile> *
-      struct (int * int)[] *
-      struct (int * int) *
-      struct (int * int)) voption
+    : struct (
+        LayeredMap<MapTile> *
+        struct (int * int)[] *
+        struct (int * int) *
+        struct (int * int)
+      ) voption
     =
     let cellSize = Vector2(float32 Tiles.TileSize, float32 Tiles.TileSize)
 

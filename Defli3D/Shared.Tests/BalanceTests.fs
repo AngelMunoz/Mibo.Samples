@@ -97,7 +97,8 @@ let tests =
       // The calibration anchor: the horizon build's margin reads
       // exactly Alpha at RefTier — the fixed-point sweep settled.
       Expect.isTrue
-        (abs(margin Balance.HorizonBuild (int Balance.RefTier) - Balance.Alpha) < 0.02f)
+        (abs(margin Balance.HorizonBuild (int Balance.RefTier) - Balance.Alpha) <
+          0.02f)
         "anchor reads Alpha at RefTier"
 
       // The uncapped-speed squeeze is REAL and visible: past the

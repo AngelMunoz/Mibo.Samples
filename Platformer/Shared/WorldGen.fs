@@ -288,14 +288,13 @@ let createContext
   (cx: int)
   (cy: int)
   (seed: int)
-  : GenContext =
-  {
-    CX = cx
-    CY = cy
-    Seed = seed
-    Rng = Random(chunkSeed cx cy seed)
-    Biome = biomeAtColumn (cx * chunkCells) seed config.BiomeColumnScale
-  }
+  : GenContext = {
+  CX = cx
+  CY = cy
+  Seed = seed
+  Rng = Random(chunkSeed cx cy seed)
+  Biome = biomeAtColumn (cx * chunkCells) seed config.BiomeColumnScale
+}
 
 // ==============================================================
 // Feature specs — pure data describing what to place

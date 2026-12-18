@@ -249,7 +249,7 @@ let tests =
         // Should have both Fired and EnemyKilled events.
         let hasKill =
           events
-          |> List.exists (function
+          |> List.exists(function
             | WeaponEvent.EnemyKilled _ -> true
             | _ -> false)
 

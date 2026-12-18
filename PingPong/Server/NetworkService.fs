@@ -162,7 +162,8 @@ let createWebSocketServer
       | :? OperationCanceledException
       | :? ObjectDisposedException -> ()
 
-  { new IServerTransport with
+  {
+    new IServerTransport with
       member _.MessageReceived = upcast messageReceived.Publish
       member _.Send(peer, data) = agent.Post(SendOne(peer, data))
       member _.Broadcast(data) = agent.Post(Broadcast data)

@@ -200,14 +200,13 @@ let private applyPreset
   (pitch: float32)
   (distance: float32)
   (model: Model)
-  =
-  {
-    model with
-        CamTarget = target
-        CamYaw = 0.f
-        CamPitch = pitch
-        CamDistance = distance
-  }
+  = {
+  model with
+      CamTarget = target
+      CamYaw = 0.f
+      CamPitch = pitch
+      CamDistance = distance
+}
 
 let update (msg: Msg) (model: Model) : struct (Model * Cmd<Msg>) =
   match msg with

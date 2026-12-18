@@ -583,14 +583,13 @@ module LayeredMap =
     height
     (cellSize: Vector2)
     (origin: Vector2)
-    : LayeredMap<'T> =
-    {
-      Width = width
-      Height = height
-      CellSize = cellSize
-      Origin = origin
-      Layers = Dictionary()
-    }
+    : LayeredMap<'T> = {
+    Width = width
+    Height = height
+    CellSize = cellSize
+    Origin = origin
+    Layers = Dictionary()
+  }
 
   let getOrAddLayer
     index
@@ -1035,10 +1034,12 @@ module MapModel =
   let private tryProcedural
     (cfg: WorldConfig)
     (seed: int)
-    : struct (LayeredMap<MapTile> *
-      struct (int * int)[] *
-      struct (int * int) *
-      struct (int * int)) voption
+    : struct (
+        LayeredMap<MapTile> *
+        struct (int * int)[] *
+        struct (int * int) *
+        struct (int * int)
+      ) voption
     =
     let grid =
       LayeredMap.create cfg.GridCols cfg.GridRows cellSize Vector2.Zero
@@ -1336,12 +1337,11 @@ module MapModel =
             Rotation = 0f
             YOffset = 0f
           }
-        | ValueNone ->
-            {
-              Model = Models.tileGrass
-              Rotation = 0f
-              YOffset = 0f
-            }
+        | ValueNone -> {
+            Model = Models.tileGrass
+            Rotation = 0f
+            YOffset = 0f
+          }
 
     let decoration =
       decorations map

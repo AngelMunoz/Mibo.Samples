@@ -248,11 +248,10 @@ module Map =
                   Path = [||]
             }
 
-    | RefreshVisibility(units, playerIndex) ->
-        {
-          model with
-              Visible = computeVisibleUnits units playerIndex model.Grid
-        }
+    | RefreshVisibility(units, playerIndex) -> {
+        model with
+            Visible = computeVisibleUnits units playerIndex model.Grid
+      }
 
   let viewTiles
     (vpWidth: float32)

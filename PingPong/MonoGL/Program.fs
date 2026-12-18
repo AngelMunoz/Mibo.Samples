@@ -50,20 +50,18 @@ let update env msg model : struct (Model * Cmd<_>) =
     let leftPaddle =
       match model.AssignedPaddle with
       | ValueSome Left -> local.LeftPaddle
-      | _ ->
-          {
-            local.LeftPaddle with
-                Y = lerp local.LeftPaddle.Y serverState.LeftPaddle.Y 0.3f
-          }
+      | _ -> {
+          local.LeftPaddle with
+              Y = lerp local.LeftPaddle.Y serverState.LeftPaddle.Y 0.3f
+        }
 
     let rightPaddle =
       match model.AssignedPaddle with
       | ValueSome Right -> local.RightPaddle
-      | _ ->
-          {
-            local.RightPaddle with
-                Y = lerp local.RightPaddle.Y serverState.RightPaddle.Y 0.3f
-          }
+      | _ -> {
+          local.RightPaddle with
+              Y = lerp local.RightPaddle.Y serverState.RightPaddle.Y 0.3f
+        }
 
     let synced = {
       local with
@@ -94,14 +92,13 @@ let update env msg model : struct (Model * Cmd<_>) =
                       Y = clampedY
                 }
           }
-        | Right ->
-            {
-              model.LocalState with
-                  RightPaddle = {
-                    model.LocalState.RightPaddle with
-                        Y = clampedY
-                  }
-            }
+        | Right -> {
+            model.LocalState with
+                RightPaddle = {
+                  model.LocalState.RightPaddle with
+                      Y = clampedY
+                }
+          }
 
       { model with LocalState = localState },
       Network.send env.Network (MovePaddle(side, mouseY))

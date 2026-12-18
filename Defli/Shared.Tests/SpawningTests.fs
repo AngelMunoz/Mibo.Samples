@@ -81,7 +81,7 @@ let tests =
 
           let spawns' =
             events
-            |> Seq.choose (function
+            |> Seq.choose(function
               | SpawnEnemy def -> Some def.Key
               | SpawnFailed _ -> None)
 

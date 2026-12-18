@@ -135,12 +135,11 @@ type SpawnArea = { Length: int }
 let inline private flatGround
   (material: Biome3D)
   (height: int)
-  : TerrainColumn =
-  {
-    Material = material
-    Height = height
-    Cap = ValueSome Block
-  }
+  : TerrainColumn = {
+  Material = material
+  Height = height
+  Cap = ValueSome Block
+}
 
 /// The surface a prop would stand on, in world cells above the chunk base:
 /// the column's ground plus its cap cell. `ValueNone` over pits and outside

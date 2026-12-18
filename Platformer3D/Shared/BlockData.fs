@@ -112,18 +112,17 @@ let inline solid
   (cx: float32)
   (cz: float32)
   (rotation: float32)
-  : BlockInfo =
-  {
-    ModelName = name
-    ExtentW = w
-    ExtentH = h
-    ExtentD = d
-    VerticalOffset = 0.0f
-    RotationY = rotation
-    Category = Solid
-    CenterOffsetX = cx
-    CenterOffsetZ = cz
-  }
+  : BlockInfo = {
+  ModelName = name
+  ExtentW = w
+  ExtentH = h
+  ExtentD = d
+  VerticalOffset = 0.0f
+  RotationY = rotation
+  Category = Solid
+  CenterOffsetX = cx
+  CenterOffsetZ = cz
+}
 
 let inline decoration
   (name: string)
@@ -131,36 +130,34 @@ let inline decoration
   (h: float32)
   (d: float32)
   (offset: float32)
-  : BlockInfo =
-  {
-    ModelName = name
-    ExtentW = w
-    ExtentH = h
-    ExtentD = d
-    VerticalOffset = offset
-    RotationY = 0.0f
-    Category = Decoration
-    CenterOffsetX = cellSize * 0.5f
-    CenterOffsetZ = cellSize * 0.5f
-  }
+  : BlockInfo = {
+  ModelName = name
+  ExtentW = w
+  ExtentH = h
+  ExtentD = d
+  VerticalOffset = offset
+  RotationY = 0.0f
+  Category = Decoration
+  CenterOffsetX = cellSize * 0.5f
+  CenterOffsetZ = cellSize * 0.5f
+}
 
 let private collectible
   (name: string)
   (w: float32)
   (h: float32)
   (d: float32)
-  : BlockInfo =
-  {
-    ModelName = name
-    ExtentW = w
-    ExtentH = h
-    ExtentD = d
-    VerticalOffset = cellSize * 0.5f
-    RotationY = 0.0f
-    Category = Collectible
-    CenterOffsetX = cellSize * 0.5f
-    CenterOffsetZ = cellSize * 0.5f
-  }
+  : BlockInfo = {
+  ModelName = name
+  ExtentW = w
+  ExtentH = h
+  ExtentD = d
+  VerticalOffset = cellSize * 0.5f
+  RotationY = 0.0f
+  Category = Collectible
+  CenterOffsetX = cellSize * 0.5f
+  CenterOffsetZ = cellSize * 0.5f
+}
 
 let private emptyInfo: BlockInfo = {
   ModelName = ""

@@ -57,7 +57,7 @@ let tests =
 
         let damage =
           events
-          |> List.tryPick (function
+          |> List.tryPick(function
             | EnemyEvent.PlayerDamaged amt -> Some amt
             | _ -> None)
           |> Option.defaultValue 0.0f
@@ -85,7 +85,7 @@ let tests =
 
         let damage =
           events
-          |> List.tryPick (function
+          |> List.tryPick(function
             | EnemyEvent.PlayerDamaged amt -> Some amt
             | _ -> None)
           |> Option.defaultValue 0.0f
@@ -95,7 +95,7 @@ let tests =
         // Should also emit an AttackBite event with the enemy position.
         let hasBite =
           events
-          |> List.exists (function
+          |> List.exists(function
             | EnemyEvent.AttackBite _ -> true
             | _ -> false)
 
@@ -130,7 +130,7 @@ let tests =
 
         let damage =
           events
-          |> List.tryPick (function
+          |> List.tryPick(function
             | EnemyEvent.PlayerDamaged amt -> Some amt
             | _ -> None)
           |> Option.defaultValue 0.0f
@@ -177,7 +177,7 @@ let tests =
 
         let hasRobotic =
           events
-          |> List.exists (function
+          |> List.exists(function
             | EnemyEvent.Robotic _ -> true
             | _ -> false)
 

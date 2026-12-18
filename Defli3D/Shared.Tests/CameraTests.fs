@@ -21,16 +21,15 @@ let private state
   (target: Vector2)
   (pitch: float32)
   (distance: float32)
-  : CameraState =
-  {
-    Target = target
-    Yaw = 0f
-    Pitch = pitch
-    Distance = distance
-    WorldSize = worldSize
-    ShakeRemaining = 0f
-    ShakeStrength = 0f
-  }
+  : CameraState = {
+  Target = target
+  Yaw = 0f
+  Pitch = pitch
+  Distance = distance
+  WorldSize = worldSize
+  ShakeRemaining = 0f
+  ShakeStrength = 0f
+}
 
 let tests =
   testList "Camera" [

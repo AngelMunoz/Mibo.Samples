@@ -44,11 +44,10 @@ let private piece
   (across: int)
   (deep: int)
   (solid: bool)
-  : BlockCell =
-  {
-    BlockCell.ofModel (model name) solid with
-        Span = Span(across, deep)
-  }
+  : BlockCell = {
+  BlockCell.ofModel (model name) solid with
+      Span = Span(across, deep)
+}
 
 /// Two cells by two, a cell tall.
 let grassLarge = piece "block-grass-large" 2 2 true

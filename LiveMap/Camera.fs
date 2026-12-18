@@ -168,9 +168,8 @@ let update (msg: Msg) (model: Model) : Model =
           Blocks = moveBlocks pan zoom rotate dt model.Blocks
     }
   | Frame(columns, rows) -> frame columns rows model
-  | Reset ->
-      {
-        model with
-            Flat = initialFlat
-            Blocks = initialBlocks
-      }
+  | Reset -> {
+      model with
+          Flat = initialFlat
+          Blocks = initialBlocks
+    }

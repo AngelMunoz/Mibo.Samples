@@ -311,7 +311,7 @@ let subSystemTests =
         // Router translates HealthPickup → PlayerMsg.Heal.
         let hasHeal =
           msgs
-          |> List.exists (function
+          |> List.exists(function
             | Msg.PlayerMsg(PlayerMsg.Heal _) -> true
             | _ -> false)
 
@@ -342,7 +342,7 @@ let subSystemTests =
 
         let hasRefill =
           msgs
-          |> List.exists (function
+          |> List.exists(function
             | Msg.WeaponMsg WeaponMsg.RefillAmmo -> true
             | _ -> false)
 
@@ -445,13 +445,13 @@ let subSystemTests =
         // + EffectMsg.TriggerHitFlash; AttackBite → AudioMsg(bite).
         let hasDamage =
           msgs
-          |> List.exists (function
+          |> List.exists(function
             | Msg.PlayerMsg(PlayerMsg.TakeDamage _) -> true
             | _ -> false)
 
         let hasBiteAudio =
           msgs
-          |> List.exists (function
+          |> List.exists(function
             | Msg.AudioMsg(AudioMsg.OneShot(p, _, true)) when
               p = Assets.Keys.bite
               ->
@@ -464,7 +464,7 @@ let subSystemTests =
         // Verify the damage amount.
         match
           msgs
-          |> List.tryPick (function
+          |> List.tryPick(function
             | Msg.PlayerMsg(PlayerMsg.TakeDamage amt) -> Some amt
             | _ -> None)
         with
@@ -485,7 +485,7 @@ let subSystemTests =
         // Router translates Robotic → AudioMsg.OneShot(path, pos, positional).
         let hasRobotic =
           msgs
-          |> List.exists (function
+          |> List.exists(function
             | Msg.AudioMsg(AudioMsg.OneShot(_, _, true)) -> true
             | _ -> false)
 
@@ -875,13 +875,13 @@ let translationTests =
 
         let hasFireAudio =
           msgs
-          |> List.exists (function
+          |> List.exists(function
             | Msg.AudioMsg(AudioMsg.OneShot(p, _, false)) when p = path -> true
             | _ -> false)
 
         let hasSmoke =
           msgs
-          |> List.exists (function
+          |> List.exists(function
             | Msg.EffectMsg(EffectMsg.SpawnSmoke(p, d)) when
               p = muzzlePos && d = dir
               ->
@@ -890,7 +890,7 @@ let translationTests =
 
         let hasBullet =
           msgs
-          |> List.exists (function
+          |> List.exists(function
             | Msg.EffectMsg(EffectMsg.SpawnBullet(s, e, d)) when
               s = muzzlePos && e = hitPos && d = dir
               ->
@@ -899,7 +899,7 @@ let translationTests =
 
         let hasShell =
           msgs
-          |> List.exists (function
+          |> List.exists(function
             | Msg.EffectMsg(EffectMsg.SpawnShell(p, r)) when
               p = muzzlePos && r = right
               ->
@@ -908,13 +908,13 @@ let translationTests =
 
         let hasMuzzle =
           msgs
-          |> List.exists (function
+          |> List.exists(function
             | Msg.EffectMsg EffectMsg.MuzzleFlash -> true
             | _ -> false)
 
         let hasDecal =
           msgs
-          |> List.exists (function
+          |> List.exists(function
             | Msg.EffectMsg(EffectMsg.SpawnDecal(p, n)) when
               p = hitPos && n = -dir
               ->
@@ -965,7 +965,7 @@ let translationTests =
 
         let hasInjuredAudio =
           msgs
-          |> List.exists (function
+          |> List.exists(function
             | Msg.AudioMsg(AudioMsg.OneShot(p, enemyPos, true)) when
               p = Assets.Keys.injured && enemyPos = pos
               ->
@@ -974,7 +974,7 @@ let translationTests =
 
         let hasAddScore =
           msgs
-          |> List.exists (function
+          |> List.exists(function
             | Msg.PlayerMsg(PlayerMsg.AddScore 100) -> true
             | _ -> false)
 
@@ -994,13 +994,13 @@ let translationTests =
 
         let hasDamage =
           msgs
-          |> List.exists (function
+          |> List.exists(function
             | Msg.PlayerMsg(PlayerMsg.TakeDamage 10.0f) -> true
             | _ -> false)
 
         let hasGasp =
           msgs
-          |> List.exists (function
+          |> List.exists(function
             | Msg.AudioMsg(AudioMsg.OneShot(p, _, false)) when
               p = Assets.Keys.gasp
               ->
@@ -1009,7 +1009,7 @@ let translationTests =
 
         let hasHitFlash =
           msgs
-          |> List.exists (function
+          |> List.exists(function
             | Msg.EffectMsg EffectMsg.TriggerHitFlash -> true
             | _ -> false)
 

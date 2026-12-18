@@ -3,21 +3,21 @@
   "isRoot": true,
   "tools": {
     "fantomas": {
-      "version": "7.0.5",
+      "version": "8.1.3",
       "commands": [
         "fantomas"
       ],
       "rollForward": false
     },
     "dotnet-trace": {
-      "version": "9.0.661903",
+      "version": "10.0.750501",
       "commands": [
         "dotnet-trace"
       ],
       "rollForward": false
     },
     "dotnet-counters": {
-      "version": "9.0.661903",
+      "version": "10.0.750501",
       "commands": [
         "dotnet-counters"
       ],

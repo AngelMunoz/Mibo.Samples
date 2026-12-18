@@ -455,7 +455,9 @@ let tests =
               (abs(
                 float eff.FireRate
                 - float d.FireRate * (1.0 + float d.RatePerLevel * float l)
-              ) < 0.0001)
+              )
+                <
+                0.0001)
               $"{d.Key}: fire rate formula at L%d{level}"
 
             Expect.equal

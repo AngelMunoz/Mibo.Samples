@@ -18,7 +18,7 @@ let tests =
 
         let populated =
           level.Grid.Cells
-          |> Array.exists (function
+          |> Array.exists(function
             | ValueSome column -> column.Height > 0
             | ValueNone -> false)
 

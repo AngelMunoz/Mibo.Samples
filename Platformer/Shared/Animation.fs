@@ -17,11 +17,10 @@ module Animation =
     (isGrounded: bool)
     (isDucking: bool)
     (facing: float32)
-    : AnimationModel =
-    {
-      State = Physics.getAnimationState velocity isGrounded isDucking
-      Facing = facing
-    }
+    : AnimationModel = {
+    State = Physics.getAnimationState velocity isGrounded isDucking
+    Facing = facing
+  }
 
 // -------------------------------------------------------------
 // Diagnostics Sub-system (M_U — backend-agnostic)

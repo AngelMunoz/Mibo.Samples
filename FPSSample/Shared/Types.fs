@@ -165,14 +165,13 @@ module Types =
       (start: Vector3)
       (endPos: Vector3)
       (dir: Vector3)
-      : Bullet =
-      {
-        Start = start
-        EndPos = endPos
-        Direction = dir
-        Timer = duration
-        Active = true
-      }
+      : Bullet = {
+      Start = start
+      EndPos = endPos
+      Direction = dir
+      Timer = duration
+      Active = true
+    }
 
   // ── Ejected Shell Casings ──────────────────────────────────────────────────
 

@@ -164,15 +164,15 @@ let createWebSocketClient
     currentState <- Disconnected
     stateChanged.Trigger Disconnected
 
-  let transport =
-    { new IClientTransport with
-        member _.State = currentState
-        member _.StateChanged = stateChanged.Publish :> IObservable<_>
-        member _.MessageReceived = upcast messageReceived.Publish
-        member _.Send(data) = agent.Post(SendData data)
-        member _.Connect(address) = connect address
-        member _.Disconnect() = disconnect()
-    }
+  let transport = {
+    new IClientTransport with
+      member _.State = currentState
+      member _.StateChanged = stateChanged.Publish :> IObservable<_>
+      member _.MessageReceived = upcast messageReceived.Publish
+      member _.Send(data) = agent.Post(SendData data)
+      member _.Connect(address) = connect address
+      member _.Disconnect() = disconnect()
+  }
 
   (transport, fun () -> handshakeData)
 

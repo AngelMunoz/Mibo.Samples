@@ -93,18 +93,17 @@ let private cellOutline
   (y: int)
   (w: int)
   (h: int)
-  : struct (Vector3 * Vector3)[] =
-  [|
-    let x0 = float32 x * Constants.cellSize
-    let z0 = float32 y * Constants.cellSize
-    let x1 = float32(x + w) * Constants.cellSize
-    let z1 = float32(y + h) * Constants.cellSize
-    let y = surface + 0.35f
-    struct (Vector3(x0, y, z0), Vector3(x1, y, z0))
-    struct (Vector3(x1, y, z0), Vector3(x1, y, z1))
-    struct (Vector3(x1, y, z1), Vector3(x0, y, z1))
-    struct (Vector3(x0, y, z1), Vector3(x0, y, z0))
-  |]
+  : struct (Vector3 * Vector3)[] = [|
+  let x0 = float32 x * Constants.cellSize
+  let z0 = float32 y * Constants.cellSize
+  let x1 = float32(x + w) * Constants.cellSize
+  let z1 = float32(y + h) * Constants.cellSize
+  let y = surface + 0.35f
+  struct (Vector3(x0, y, z0), Vector3(x1, y, z0))
+  struct (Vector3(x1, y, z0), Vector3(x1, y, z1))
+  struct (Vector3(x1, y, z1), Vector3(x0, y, z1))
+  struct (Vector3(x0, y, z1), Vector3(x0, y, z0))
+|]
 
 /// Draws what the pointer is over, as outlines on the surface it names: the
 /// instance that owns the cell, the cell itself, and the document region

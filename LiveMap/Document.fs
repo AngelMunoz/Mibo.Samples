@@ -191,7 +191,7 @@ let private buildDocument
   parse source
   |> Result.bind(fun roots ->
     Doc.resolve surface source roots
-    |> Result.bind (function
+    |> Result.bind(function
       | [| root |] -> paint roots root
       | many -> Error $"the document resolved to {many.Length} roots, not one"))
 

@@ -219,13 +219,12 @@ module AI =
         Target = 0.5f
         Support = 0.3f
       }
-    | Battleship ->
-        {
-          Health = 0.5f
-          Threat = -0.4f
-          Target = 0.3f
-          Support = 0.6f
-        }
+    | Battleship -> {
+        Health = 0.5f
+        Threat = -0.4f
+        Target = 0.3f
+        Support = 0.6f
+      }
 
   let private scoreAction
     (weights: ClassWeights)

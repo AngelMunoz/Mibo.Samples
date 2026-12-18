@@ -47,47 +47,49 @@ let private startWatcher(path: string) : FileSystemWatcher =
 /// is the whole handling for a partially written file — there is no retry
 /// loop and no existence check, because a document that is missing or
 /// locked is one `Failed` event and the message says so.
-let watch(path: string) : IObservable<WatchEvent> =
-  { new IObservable<WatchEvent> with
-      member _.Subscribe(observer: IObserver<WatchEvent>) : IDisposable =
-        try
-          let watcher = startWatcher path
+let watch(path: string) : IObservable<WatchEvent> = {
+  new IObservable<WatchEvent> with
+    member _.Subscribe(observer: IObserver<WatchEvent>) : IDisposable =
+      try
+        let watcher = startWatcher path
 
-          // the OS reports a dropped burst here; the watcher keeps running,
-          // so the message asks for another save rather than restarting
-          watcher.Error.Add(fun args ->
-            observer.OnNext(
-              Failed
-                $"changes were missed ({args.GetException().Message}) - save again"
+        // the OS reports a dropped burst here; the watcher keeps running,
+        // so the message asks for another save rather than restarting
+        watcher.Error.Add(fun args ->
+          observer.OnNext(
+            Failed
+              $"changes were missed ({args.GetException().Message}) - save again"
+          ))
+
+        let changes =
+          Observable.merge
+            (Observable.merge watcher.Changed watcher.Created)
+            (watcher.Renamed
+             |> Observable.map(fun args -> args :> FileSystemEventArgs))
+          |> Observable.filter(fun (args: FileSystemEventArgs) ->
+            String.Equals(
+              args.FullPath,
+              path,
+              StringComparison.OrdinalIgnoreCase
             ))
+          |> Observable.throttle(TimeSpan.FromMilliseconds 250.0)
+          |> Observable.subscribe(fun _ -> observer.OnNext(read path))
 
-          let changes =
-            Observable.merge
-              (Observable.merge watcher.Changed watcher.Created)
-              (watcher.Renamed
-               |> Observable.map(fun args -> args :> FileSystemEventArgs))
-            |> Observable.filter(fun (args: FileSystemEventArgs) ->
-              String.Equals(
-                args.FullPath,
-                path,
-                StringComparison.OrdinalIgnoreCase
-              ))
-            |> Observable.throttle(TimeSpan.FromMilliseconds 250.0)
-            |> Observable.subscribe(fun _ -> observer.OnNext(read path))
+        // the current content, once, so opening the editor shows the map
+        observer.OnNext(read path)
 
-          // the current content, once, so opening the editor shows the map
-          observer.OnNext(read path)
+        {
+          new IDisposable with
+            member _.Dispose() =
+              changes.Dispose()
+              watcher.EnableRaisingEvents <- false
+              watcher.Dispose()
+        }
+      with error ->
+        observer.OnNext(Failed $"watch failed: {error.Message}")
 
-          { new IDisposable with
-              member _.Dispose() =
-                changes.Dispose()
-                watcher.EnableRaisingEvents <- false
-                watcher.Dispose()
-          }
-        with error ->
-          observer.OnNext(Failed $"watch failed: {error.Message}")
-
-          { new IDisposable with
-              member _.Dispose() = ()
-          }
-  }
+        {
+          new IDisposable with
+            member _.Dispose() = ()
+        }
+}

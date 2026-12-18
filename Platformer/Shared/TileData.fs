@@ -306,13 +306,12 @@ let private spriteRaw
   (y: float32)
   (collider: ColliderKind)
   (rect: Rect)
-  : TileInfo =
-  {
-    SpriteX = x
-    SpriteY = y
-    Collider = collider
-    ColliderRect = rect
-  }
+  : TileInfo = {
+  SpriteX = x
+  SpriteY = y
+  Collider = collider
+  ColliderRect = rect
+}
 
 /// Lookup sprite source rect and collider for a Tile.
 let lookup(tile: Tile) : TileInfo =

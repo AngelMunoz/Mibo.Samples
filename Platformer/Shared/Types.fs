@@ -22,14 +22,13 @@ module LayeredMap =
     height
     (cellSize: Vector2)
     (origin: Vector2)
-    : LayeredMap<'T> =
-    {
-      Width = width
-      Height = height
-      CellSize = cellSize
-      Origin = origin
-      Layers = Dictionary()
-    }
+    : LayeredMap<'T> = {
+    Width = width
+    Height = height
+    CellSize = cellSize
+    Origin = origin
+    Layers = Dictionary()
+  }
 
   let getOrAddLayer
     index

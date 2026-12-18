@@ -124,13 +124,12 @@ module Phase =
     (factions: Faction[])
     (playerIndices: int[])
     (playerControls: Units.UnitControl[])
-    : TurnOrder =
-    {
-      Factions = factions
-      PlayerIndices = playerIndices
-      PlayerControls = playerControls
-      Index = 0
-    }
+    : TurnOrder = {
+    Factions = factions
+    PlayerIndices = playerIndices
+    PlayerControls = playerControls
+    Index = 0
+  }
 
   let inline private resetPending(turn: Turn) : Turn = {
     turn with
