@@ -57,6 +57,8 @@ State: work in progress. Stack top is local commit `3d49b94`. No push has been d
 - `dotnet build Mibo/Mibo.slnx --no-restore`: success.
 - `dotnet test Mibo/Mibo.slnx --configuration Debug --no-restore`: 1651 passed, 1 skipped, 0 failed (after `5e57e7f` and again after `3d49b94`).
 - `dotnet build Mibo.Samples.slnx --no-restore`: success.
+- `dotnet build Platformer/Raylib --no-restore`: success.
+- Raylib Platformer agent validation: 30 frames captured, frame range 60..1800, simulated time 29999.88 ms, quit 202.
 - Added `private` lines in the stack diff: 0.
 - Added XML doc lines in `.fs` files of the stack diff: 0.
 - Visual tests: MonoGame 6/6 passed and Raylib 6/6 passed after the API change.
