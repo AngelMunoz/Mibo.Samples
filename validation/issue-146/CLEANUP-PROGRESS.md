@@ -1,6 +1,6 @@
 # Issue #146 stack cleanup progress
 
-State: stack cleanup commits are pushed. Stack top is `5fde5dc`. PRs #147, #148, #149 are updated. No force push was used.
+State: stack cleanup commits are pushed. Stack top is `36860b6`. PRs #147, #148, #149 are updated. No force push was used.
 
 ## Completed
 
@@ -99,6 +99,12 @@ State: stack cleanup commits are pushed. Stack top is `5fde5dc`. PRs #147, #148,
 
 - Commit `5fde5dc`: extracted `AgentHost.serverQuit`, `AgentHost.profilerSnapshot`, and `AgentHost.writePngFile` into `Mibo.Core`. All four hosts use them.
 - Pushed `feat/146-agent-bridge`: `b284bdc..5fde5dc`.
+
+### Round 11
+
+- Commit `319e111` (middle commit `2a626f1`, merge `36860b6`): `InputMapper` now caches a structural trigger-to-actions dictionary.
+- Press and release event paths use dictionary lookup instead of `Map.tryFind`. The lookup rebuilds only when the map reference changes.
+- Pushed `feat/146-input-overlay`: `4ec33c9..2a626f1` and `feat/146-agent-bridge`: `5fde5dc..36860b6`.
 
 ## Verification
 
