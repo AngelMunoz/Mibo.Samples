@@ -1,6 +1,6 @@
 # Issue #146 stack cleanup progress
 
-State: work in progress. Stack top is local commit `3352227`. No push has been done.
+State: work in progress. Stack top is local commit `6706307`. No push has been done.
 
 ## Completed
 
@@ -67,6 +67,14 @@ State: work in progress. Stack top is local commit `3352227`. No push has been d
 
 - Commit `3352227`: `OffscreenScreenshot.BeginDraw` returns `Result<unit, ScreenshotError>`. An invalid back-buffer size returns `InvalidSize` instead of `invalidOp`. The MonoGame hosts skip the offscreen target on this error.
 
+### Round 6
+
+- Commit `6706307`: host startup cleanup now covers initialization and agent startup.
+- MonoGame hosts wrap loop/runner initialization and agent server startup in `try/with`. On failure, they dispose the partial server and call the host cleanup.
+- Raylib hosts wrap loop initialization and agent server startup in `try/with`. On failure, they dispose the server, overlay, renderers, runner/loop, assets, and audio, then close the window.
+- The server is stored before `StartListening`, so a listen failure also disposes it.
+- MonoGame cleanup clears renderers and service options after disposal, so a later framework dispose does not repeat them.
+
 ## Verification
 
 - `dotnet build Mibo/Mibo.slnx --no-restore`: success.
@@ -79,6 +87,7 @@ State: work in progress. Stack top is local commit `3352227`. No push has been d
 - Visual tests: MonoGame 6/6 passed and Raylib 6/6 passed after the API change.
 - Visual tests after round 4: MonoGame 6/6 and Raylib 6/6 passed.
 - Raylib Platformer agent validation after round 4: 30 frames captured, frame range 60..1800, quit 202.
+- Raylib Platformer agent validation after round 6: 30 frames captured, frame range 60..1800, quit 202.
 - Agent tests: 2 windowless public validation cases plus the Adaptive Initialize use case.
 
 ## Audit correction
@@ -87,7 +96,6 @@ The claim that `AdaptiveHeadless.Frame` can be default before the first `Step` i
 
 ## Remaining work
 
-- Fix startup cleanup on host initialization failures.
 - Replace remaining host-facing tuple helpers and per-frame closures; extract duplicated host helper blocks.
 - Add windowless CI use-case tests beyond `AdaptiveHeadless.Initialize`.
 - Add windowed non-CI agent/input use-case tests for Raylib MVU and MonoGame Adaptive.
