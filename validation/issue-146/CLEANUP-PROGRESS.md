@@ -1,6 +1,6 @@
 # Issue #146 stack cleanup progress
 
-State: work in progress. Stack top is local commit `3d49b94`. No push has been done.
+State: work in progress. Stack top is local commit `12f4242`. No push has been done.
 
 ## Completed
 
@@ -52,10 +52,14 @@ State: work in progress. Stack top is local commit `3d49b94`. No push has been d
 - Removed `resolveWith`, `AgentStepResult`, `AgentStepReply`, and `ScreenshotReply` from the signature file.
 - Commit `3d49b94`: changed the host-facing constructor, `UpdateStats`, `CompleteStep`, and `CompleteScreenshots` to take internal records. Hosts updated.
 
+### Round 3
+
+- Commit `12f4242`: added two windowless public-path use cases for `AgentOptions.validate` and `AgentOptions.errorMessage`. They cover valid defaults, explicit valid options, all invalid options at once, and readable messages.
+
 ## Verification
 
 - `dotnet build Mibo/Mibo.slnx --no-restore`: success.
-- `dotnet test Mibo/Mibo.slnx --configuration Debug --no-restore`: 1651 passed, 1 skipped, 0 failed (after `5e57e7f` and again after `3d49b94`).
+- `dotnet test Mibo/Mibo.slnx --configuration Debug --no-restore`: 1653 passed, 1 skipped, 0 failed (after `12f4242`).
 - `dotnet build Mibo.Samples.slnx --no-restore`: success.
 - `dotnet build Platformer/Raylib --no-restore`: success.
 - Raylib Platformer agent validation: 30 frames captured, frame range 60..1800, simulated time 29999.88 ms, quit 202.
