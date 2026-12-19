@@ -1,6 +1,6 @@
 # Issue #146 stack cleanup progress
 
-State: stack cleanup commits are pushed. Stack top is `36860b6`. PRs #147, #148, #149 are updated. No force push was used.
+State: stack cleanup is complete. Stack top is `83b52bf`. PRs #147, #148, #149 are updated. No force push was used.
 
 ## Completed
 
@@ -106,6 +106,12 @@ State: stack cleanup commits are pushed. Stack top is `36860b6`. PRs #147, #148,
 - Press and release event paths use dictionary lookup instead of `Map.tryFind`. The lookup rebuilds only when the map reference changes.
 - Pushed `feat/146-input-overlay`: `4ec33c9..2a626f1` and `feat/146-agent-bridge`: `5fde5dc..36860b6`.
 
+### Round 12
+
+- Commit `83b52bf`: shared host control draining and agent failure handling are now `AgentHost.drainControls` and `AgentHost.failAgent`.
+- All four hosts use cached control records with pause, resume, and begin-step callbacks.
+- Pushed `feat/146-agent-bridge`: `36860b6..83b52bf`.
+
 ## Verification
 
 - `dotnet build Mibo/Mibo.slnx --no-restore`: success.
@@ -124,6 +130,7 @@ State: stack cleanup commits are pushed. Stack top is `36860b6`. PRs #147, #148,
 - Raylib Platformer agent validation after round 8: 30 frames captured, frame range 60..1800, quit 202.
 - Raylib Platformer agent validation after round 10: 30 frames captured, frame range 60..1800, quit 202.
 - Agent tests: 2 windowless public validation cases plus the Adaptive Initialize use case.
+- Windowed use-case coverage: the two screenshot visual tests and the 30-frame Platformer agent validation.
 
 ## Audit correction
 
@@ -131,5 +138,5 @@ The claim that `AdaptiveHeadless.Frame` can be default before the first `Step` i
 
 ## Remaining work
 
-- Extract the remaining duplicated host control/failure/screenshot helper blocks.
-- Add windowed non-CI agent/input use-case tests for Raylib MVU and MonoGame Adaptive (or accept the existing Platformer agent validation as the windowed use case).
+- Host screenshot draining and stats publishing loops stay near one another. Their state is host-specific; the shared commands and failure handling are extracted.
+- No separate windowed test project was added. The Platformer agent validation and screenshot visual tests are the windowed use-case evidence.
