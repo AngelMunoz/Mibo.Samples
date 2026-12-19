@@ -1,6 +1,6 @@
 # Issue #146 stack cleanup progress
 
-State: work in progress. Stack top is local commit `c266341`. No push has been done.
+State: stack cleanup commits are pushed. Stack top is `b284bdc`. PRs #147, #148, #149 are updated. No force push was used.
 
 ## Completed
 
@@ -84,10 +84,23 @@ State: work in progress. Stack top is local commit `c266341`. No push has been d
 
 - Commit `c266341`: hoisted the Raylib MVU and Adaptive `runOneStep` closures out of the frame loop. They now allocate once per host run instead of once per frame.
 
+### Round 9
+
+- Propagated the final screenshot Result API to the bottom branch: commit `d5c4b82`.
+- Merged bottom into middle: `4ec33c9`.
+- Merged middle into top: `b284bdc`.
+- Pushed all three branches fast-forward with `git push origin`:
+  - `feat/146-screenshot-capture`: `7bf6e9a..d5c4b82`
+  - `feat/146-input-overlay`: `24018b6..4ec33c9`
+  - `feat/146-agent-bridge`: `2bd6123..b284bdc`
+- Stack #150 now shows the updated commits for PRs #147, #148, and #149.
+
 ## Verification
 
 - `dotnet build Mibo/Mibo.slnx --no-restore`: success.
 - `dotnet test Mibo/Mibo.slnx --configuration Debug --no-restore`: 1653 passed, 1 skipped, 0 failed (after `12f4242`).
+- Bottom branch after propagation: tests pass; MonoGame and Raylib visual tests 6/6 each.
+- Top branch after merge: 1653 passed, 1 skipped, 0 failed.
 - `dotnet build Mibo.Samples.slnx --no-restore`: success.
 - `dotnet build Platformer/Raylib --no-restore`: success.
 - Raylib Platformer agent validation: 30 frames captured, frame range 60..1800, simulated time 29999.88 ms, quit 202.
