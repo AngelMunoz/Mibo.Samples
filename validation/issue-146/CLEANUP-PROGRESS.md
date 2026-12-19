@@ -1,6 +1,6 @@
 # Issue #146 stack cleanup progress
 
-State: work in progress. Stack top is local commit `6f9cff3`. No push has been done.
+State: work in progress. Stack top is local commit `3352227`. No push has been done.
 
 ## Completed
 
@@ -63,6 +63,10 @@ State: work in progress. Stack top is local commit `6f9cff3`. No push has been d
 - The four hosts fail screenshot waiters with the error message. The profiler path falls back to the existing file capture.
 - Updated both visual screenshot tests to handle the result.
 
+### Round 5
+
+- Commit `3352227`: `OffscreenScreenshot.BeginDraw` returns `Result<unit, ScreenshotError>`. An invalid back-buffer size returns `InvalidSize` instead of `invalidOp`. The MonoGame hosts skip the offscreen target on this error.
+
 ## Verification
 
 - `dotnet build Mibo/Mibo.slnx --no-restore`: success.
@@ -75,7 +79,7 @@ State: work in progress. Stack top is local commit `6f9cff3`. No push has been d
 - Visual tests: MonoGame 6/6 passed and Raylib 6/6 passed after the API change.
 - Visual tests after round 4: MonoGame 6/6 and Raylib 6/6 passed.
 - Raylib Platformer agent validation after round 4: 30 frames captured, frame range 60..1800, quit 202.
-- Agent tests: none yet.
+- Agent tests: 2 windowless public validation cases plus the Adaptive Initialize use case.
 
 ## Audit correction
 
@@ -84,7 +88,6 @@ The claim that `AdaptiveHeadless.Frame` can be default before the first `Step` i
 ## Remaining work
 
 - Fix startup cleanup on host initialization failures.
-- `OffscreenScreenshot.ensureTarget` still uses `invalidOp` for an invalid back-buffer size.
 - Replace remaining host-facing tuple helpers and per-frame closures; extract duplicated host helper blocks.
 - Add windowless CI use-case tests beyond `AdaptiveHeadless.Initialize`.
 - Add windowed non-CI agent/input use-case tests for Raylib MVU and MonoGame Adaptive.
