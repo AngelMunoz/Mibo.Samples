@@ -1,6 +1,6 @@
 # Issue #146 stack cleanup progress
 
-State: work in progress. Stack top is local commit `6706307`. No push has been done.
+State: work in progress. Stack top is local commit `b1113d7`. No push has been done.
 
 ## Completed
 
@@ -75,6 +75,11 @@ State: work in progress. Stack top is local commit `6706307`. No push has been d
 - The server is stored before `StartListening`, so a listen failure also disposes it.
 - MonoGame cleanup clears renderers and service options after disposal, so a later framework dispose does not repeat them.
 
+### Round 7
+
+- Commit `b1113d7`: removed the per-frame `runOneStep`, `capturePng`, and `captureToPath` closures from both MonoGame hosts.
+- `RunOneStep`, `CapturePng`, and `CaptureToPath` are now hidden class members. They are omitted from `Runtime.fsi`, so the public surface does not change.
+
 ## Verification
 
 - `dotnet build Mibo/Mibo.slnx --no-restore`: success.
@@ -96,7 +101,7 @@ The claim that `AdaptiveHeadless.Frame` can be default before the first `Step` i
 
 ## Remaining work
 
-- Replace remaining host-facing tuple helpers and per-frame closures; extract duplicated host helper blocks.
+- Remove the Raylib per-frame `runOneStep` closure and extract duplicated host helper blocks.
 - Add windowless CI use-case tests beyond `AdaptiveHeadless.Initialize`.
 - Add windowed non-CI agent/input use-case tests for Raylib MVU and MonoGame Adaptive.
 - Re-run visual tests, apply formatting, and update the PR stack.
