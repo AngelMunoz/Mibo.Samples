@@ -1,6 +1,6 @@
 # Issue #146 stack cleanup progress
 
-State: work in progress. Stack top is local commit `b1113d7`. No push has been done.
+State: work in progress. Stack top is local commit `c266341`. No push has been done.
 
 ## Completed
 
@@ -80,6 +80,10 @@ State: work in progress. Stack top is local commit `b1113d7`. No push has been d
 - Commit `b1113d7`: removed the per-frame `runOneStep`, `capturePng`, and `captureToPath` closures from both MonoGame hosts.
 - `RunOneStep`, `CapturePng`, and `CaptureToPath` are now hidden class members. They are omitted from `Runtime.fsi`, so the public surface does not change.
 
+### Round 8
+
+- Commit `c266341`: hoisted the Raylib MVU and Adaptive `runOneStep` closures out of the frame loop. They now allocate once per host run instead of once per frame.
+
 ## Verification
 
 - `dotnet build Mibo/Mibo.slnx --no-restore`: success.
@@ -93,6 +97,7 @@ State: work in progress. Stack top is local commit `b1113d7`. No push has been d
 - Visual tests after round 4: MonoGame 6/6 and Raylib 6/6 passed.
 - Raylib Platformer agent validation after round 4: 30 frames captured, frame range 60..1800, quit 202.
 - Raylib Platformer agent validation after round 6: 30 frames captured, frame range 60..1800, quit 202.
+- Raylib Platformer agent validation after round 8: 30 frames captured, frame range 60..1800, quit 202.
 - Agent tests: 2 windowless public validation cases plus the Adaptive Initialize use case.
 
 ## Audit correction
@@ -101,7 +106,7 @@ The claim that `AdaptiveHeadless.Frame` can be default before the first `Step` i
 
 ## Remaining work
 
-- Remove the Raylib per-frame `runOneStep` closure and extract duplicated host helper blocks.
+- Extract duplicated host helper blocks.
 - Add windowless CI use-case tests beyond `AdaptiveHeadless.Initialize`.
 - Add windowed non-CI agent/input use-case tests for Raylib MVU and MonoGame Adaptive.
 - Re-run visual tests, apply formatting, and update the PR stack.
