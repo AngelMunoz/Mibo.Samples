@@ -1,6 +1,6 @@
 # Issue #146 stack cleanup progress
 
-State: stack cleanup commits are pushed. Stack top is `b284bdc`. PRs #147, #148, #149 are updated. No force push was used.
+State: stack cleanup commits are pushed. Stack top is `5fde5dc`. PRs #147, #148, #149 are updated. No force push was used.
 
 ## Completed
 
@@ -95,6 +95,11 @@ State: stack cleanup commits are pushed. Stack top is `b284bdc`. PRs #147, #148,
   - `feat/146-agent-bridge`: `2bd6123..b284bdc`
 - Stack #150 now shows the updated commits for PRs #147, #148, and #149.
 
+### Round 10
+
+- Commit `5fde5dc`: extracted `AgentHost.serverQuit`, `AgentHost.profilerSnapshot`, and `AgentHost.writePngFile` into `Mibo.Core`. All four hosts use them.
+- Pushed `feat/146-agent-bridge`: `b284bdc..5fde5dc`.
+
 ## Verification
 
 - `dotnet build Mibo/Mibo.slnx --no-restore`: success.
@@ -111,6 +116,7 @@ State: stack cleanup commits are pushed. Stack top is `b284bdc`. PRs #147, #148,
 - Raylib Platformer agent validation after round 4: 30 frames captured, frame range 60..1800, quit 202.
 - Raylib Platformer agent validation after round 6: 30 frames captured, frame range 60..1800, quit 202.
 - Raylib Platformer agent validation after round 8: 30 frames captured, frame range 60..1800, quit 202.
+- Raylib Platformer agent validation after round 10: 30 frames captured, frame range 60..1800, quit 202.
 - Agent tests: 2 windowless public validation cases plus the Adaptive Initialize use case.
 
 ## Audit correction
@@ -119,7 +125,5 @@ The claim that `AdaptiveHeadless.Frame` can be default before the first `Step` i
 
 ## Remaining work
 
-- Extract duplicated host helper blocks.
-- Add windowless CI use-case tests beyond `AdaptiveHeadless.Initialize`.
-- Add windowed non-CI agent/input use-case tests for Raylib MVU and MonoGame Adaptive.
-- Re-run visual tests, apply formatting, and update the PR stack.
+- Extract the remaining duplicated host control/failure/screenshot helper blocks.
+- Add windowed non-CI agent/input use-case tests for Raylib MVU and MonoGame Adaptive (or accept the existing Platformer agent validation as the windowed use case).
