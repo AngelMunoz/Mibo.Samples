@@ -1,6 +1,6 @@
 # Issue #146 stack cleanup progress
 
-State: work in progress. Stack top is local commit `fe0c2d9`. No push has been done.
+State: work in progress. Stack top is local commit `3d49b94`. No push has been done.
 
 ## Completed
 
@@ -34,10 +34,29 @@ State: work in progress. Stack top is local commit `fe0c2d9`. No push has been d
 - Replaced the 10 arguments of `PostProcessDrain.apply` with a hidden `PostProcessDrainArgs` record.
 - Kept `currentOffscreenTarget` internal in the signature file. Other files in `Mibo.MonoGame` need it; F# hides values omitted from the file signature from the whole assembly.
 
+### Round 2
+
+- Commit `01166b2`: gated the MonoGame offscreen screenshot path on pending screenshots or a profiler request; the request queues now drain at draw start. Changed host helpers to tuple parameters; replaced `serverQuit`/`profilerSnapshot` matches with `ValueOption` combinators.
+- Commit `5e57e7f`: refactored `OffscreenScreenshot` from a class into an internal interface, hidden state record, module functions, and a light `create` factory. Fixed profiler frame balance on the MonoGame MVU quit path. Replaced `String.IsNullOrEmpty` directory narrowing with explicit null/empty matching.
+- Added one windowless public-path use-case test for `AdaptiveHeadless.Initialize`: it exposes the first frame before `Step`, is idempotent, and the first `Step` advances the initialized frame.
+
+### AgentBridge cleanup
+
+- Commit `b1a4cd8`, merged as `c80377c`.
+- `AgentServer` is now a 94-line facade over `IAgentServer`, hidden state, module functions, and a `create` factory.
+- `handleConnection` dropped from 928 to 143 lines. Route handlers, header validation, and dispatch are separate functions.
+- Added validation API: `AgentOptions.validate` and `AgentOptions.errorMessage`. `parsePort` and `resolveWith` return typed results. Invalid startup input is reported to stderr and leaves the bridge inactive.
+- Added typed failure modes (`AgentOptionsError`, `ScreenshotPathError`, `ScreenshotWriteError`, `AgentQueryError`, `AgentInputError`).
+- Port fallback catches only `SocketError.AddressAlreadyInUse`. Reparse, decode, and atomic write catches are narrowed.
+- `AgentInput.parseOp` and `AgentHttp.parseHead` now use a small result builder.
+- Removed `resolveWith`, `AgentStepResult`, `AgentStepReply`, and `ScreenshotReply` from the signature file.
+- Commit `3d49b94`: changed the host-facing constructor, `UpdateStats`, `CompleteStep`, and `CompleteScreenshots` to take internal records. Hosts updated.
+
 ## Verification
 
 - `dotnet build Mibo/Mibo.slnx --no-restore`: success.
-- `dotnet test Mibo/Mibo.slnx --configuration Debug --no-restore`: 1650 passed, 1 skipped, 0 failed.
+- `dotnet test Mibo/Mibo.slnx --configuration Debug --no-restore`: 1651 passed, 1 skipped, 0 failed (after `5e57e7f` and again after `3d49b94`).
+- `dotnet build Mibo.Samples.slnx --no-restore`: success.
 - Added `private` lines in the stack diff: 0.
 - Added XML doc lines in `.fs` files of the stack diff: 0.
 - Visual tests: MonoGame 6/6 passed and Raylib 6/6 passed after the API change.
@@ -49,10 +68,9 @@ The claim that `AdaptiveHeadless.Frame` can be default before the first `Step` i
 
 ## Remaining work
 
-- Refactor `AgentServer` (about 1775 lines) and route parsing into module functions with a light factory. Audit high finding.
-- Fix AgentBridge function-parameter counts, typed errors, startup validation, startup cleanup, and nested match levels.
-- Remove per-frame host closures, tuple helpers, and duplicated helper blocks.
-- Gate MonoGame Vulkan offscreen work on pending screenshots.
-- Add windowless CI use-case tests, including `AdaptiveHeadless.Initialize`.
+- Fix startup cleanup on host initialization failures.
+- Fix remaining failure-path APIs (`captureScreenshotPng` still throws on encoding failure; `OffscreenScreenshot` still uses `invalidOp`).
+- Replace remaining host-facing tuple helpers and per-frame closures; extract duplicated host helper blocks.
+- Add windowless CI use-case tests beyond `AdaptiveHeadless.Initialize`.
 - Add windowed non-CI agent/input use-case tests for Raylib MVU and MonoGame Adaptive.
 - Re-run visual tests, apply formatting, and update the PR stack.
