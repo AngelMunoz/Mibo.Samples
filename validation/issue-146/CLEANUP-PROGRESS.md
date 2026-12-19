@@ -1,6 +1,6 @@
 # Issue #146 stack cleanup progress
 
-State: stack cleanup is complete. Stack top is `83b52bf`. PRs #147, #148, #149 are updated. No force push was used.
+State: review feedback is applied and pushed. Stack top is `cae13a7`. PRs #147, #148, #149 are updated. No force push was used.
 
 ## Completed
 
@@ -112,10 +112,36 @@ State: stack cleanup is complete. Stack top is `83b52bf`. PRs #147, #148, #149 a
 - All four hosts use cached control records with pause, resume, and begin-step callbacks.
 - Pushed `feat/146-agent-bridge`: `36860b6..83b52bf`.
 
+### Review feedback round
+
+- Bottom PR #147 (`a433fe4`):
+  - `ScreenshotPng` is `[<Struct>]`.
+  - `ScreenshotError.message` is `let inline` / `val inline`.
+  - `withScreenImage` is `let inline` with an `[<InlineIfLambda>]` callback.
+- Middle PR #148 (`e76f4fa`):
+  - Replaced `Pending`, `Disposed`, and `MousePosition` refs with mutable fields.
+  - Inlined `triggerKeyboard`.
+  - Removed the empty array and zero analog module bindings. The zero analog lives in state.
+  - Removed the six event stream proxy functions. Object members return `state.*.Publish` directly.
+- Top PR #149 (`cae13a7`):
+  - Renamed `withAgentWith` to `withAgentOptions`.
+  - Made `AgentResult.Builder` members inline and renamed the builder value to `agentResult`.
+  - Removed branching match guards. Kept only the `parsePort` range guard.
+  - Made `scanPort` module-level, tail-recursive, and `[<TailCall>]` checked.
+  - Replaced startup console output with a host-supplied log callback.
+  - Split path validation, atomic write, header parsing, and other large functions into helpers.
+  - Changed JSON writer helpers to partial application and pipelines; inlined small helpers.
+  - Replaced query `ResizeArray`/`Split`/`Substring` parsing with pooled buffers and spans.
+  - Replaced tuple `TryGetValue` matches with byref lookups.
+  - Removed all AgentBridge locks and refs. Driver lease state uses reference CAS; the `Log` sink contract requires a thread-safe callback.
+  - Removed `Task.Run`. Connection work and screenshot writes use cancellation-aware async paths with shutdown and disconnect tokens.
+  - Made `GET /llms.txt` unauthenticated static guidance. It tells agents to read the token from stdout or a safe file sink and to start the game as a background task when needed.
+  - Added public-path tests for the auth split, query parsing, and shutdown.
+
 ## Verification
 
 - `dotnet build Mibo/Mibo.slnx --no-restore`: success.
-- `dotnet test Mibo/Mibo.slnx --configuration Debug --no-restore`: 1653 passed, 1 skipped, 0 failed (after `12f4242`).
+- `dotnet test Mibo/Mibo.slnx --configuration Debug --no-restore`: 1657 passed, 1 skipped, 0 failed.
 - Bottom branch after propagation: tests pass; MonoGame and Raylib visual tests 6/6 each.
 - Top branch after merge: 1653 passed, 1 skipped, 0 failed.
 - `dotnet build Mibo.Samples.slnx --no-restore`: success.
@@ -129,6 +155,7 @@ State: stack cleanup is complete. Stack top is `83b52bf`. PRs #147, #148, #149 a
 - Raylib Platformer agent validation after round 6: 30 frames captured, frame range 60..1800, quit 202.
 - Raylib Platformer agent validation after round 8: 30 frames captured, frame range 60..1800, quit 202.
 - Raylib Platformer agent validation after round 10: 30 frames captured, frame range 60..1800, quit 202.
+- Raylib Platformer agent validation after the review round: 30 frames captured, quit 202.
 - Agent tests: 2 windowless public validation cases plus the Adaptive Initialize use case.
 - Windowed use-case coverage: the two screenshot visual tests and the 30-frame Platformer agent validation.
 
