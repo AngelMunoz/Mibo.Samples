@@ -16,15 +16,18 @@ type MovementTickArgs = {
 }
 
 type PartyMovementModel =
-  new: unit -> PartyMovementModel
-  member Position: cval<Vector2> with get, set
-  member CameraPos: cval<Vector2> with get, set
-  member Facing: cval<float32> with get, set
-  member MoveTarget: cval<Vector2 voption> with get, set
-  member HeldScreenDir: cval<Vector2> with get, set
-  member IdleTimer: cval<float32> with get, set
-  member Mode: cval<ControlMode> with get, set
-  member WalkPhase: cval<float32> with get, set
+  new:
+    ?position: Vector2 * ?cameraPos: Vector2 * ?mode: ControlMode ->
+      PartyMovementModel
+
+  member Position: cval<Vector2>
+  member CameraPos: cval<Vector2>
+  member Facing: cval<float32>
+  member MoveTarget: cval<Vector2 voption>
+  member HeldScreenDir: cval<Vector2>
+  member IdleTimer: cval<float32>
+  member Mode: cval<ControlMode>
+  member WalkPhase: cval<float32>
 
 module PartyMovement =
 

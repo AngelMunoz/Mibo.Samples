@@ -170,8 +170,8 @@ module Application =
       | EnemyKilled(pos, reward, isBoss) ->
         let kills = AVal.getValue state.Swarms.KillsInStage + 1
         let total = AVal.getValue state.Swarms.TotalKills + 1
-        state.Swarms.KillsInStage.UpdateTo kills |> ignore
-        state.Swarms.TotalKills.UpdateTo total |> ignore
+        state.Swarms.KillsInStage.Set kills
+        state.Swarms.TotalKills.Set total
         Swarms.spawnShard(pos, reward, state.Swarms)
 
         AudioBank.play(
@@ -206,7 +206,7 @@ module Application =
         )
 
         if isBoss then
-          state.Swarms.StageCleared.UpdateTo true |> ignore
+          state.Swarms.StageCleared.Set true
           Debuffs.clear state.Debuffs
           let maxStam = AVal.getValue state.Projections.MaxStamina
           Stamina.restoreFull(maxStam, state.Stamina)
@@ -218,14 +218,13 @@ module Application =
             else
               $"{stage.CompanyName} ({stage.BlockerName}) defeated! Press ENTER to advance."
 
-          state.StatusBanner.UpdateTo msg |> ignore
+          state.StatusBanner.Set msg
       | BossSpawned stageIdx ->
         let stage = Catalog.stageAt stageIdx
         AudioBank.play(BossSpawnedCue, elapsed, state.Audio)
 
-        state.StatusBanner.UpdateTo
+        state.StatusBanner.Set
           $"BOSS: {stage.CompanyName} - {stage.BlockerName} entered the arena!"
-        |> ignore
       | StageCleared _ -> ()
       | ShardCollected amount ->
         Economy.earnTokens(amount, state.Economy)
@@ -247,7 +246,7 @@ module Application =
 
         match StageLayout.loadStage nextStage with
         | Ok layout ->
-          state.Arena.UpdateTo layout |> ignore
+          state.Arena.Set layout
           PartyMovement.resetForLayout(layout, state.Movement)
           Projectiles.clear state.Projectiles
           Debuffs.clear state.Debuffs
@@ -255,13 +254,11 @@ module Application =
           let maxStam = AVal.getValue state.Projections.MaxStamina
           Stamina.restoreFull(maxStam, state.Stamina)
 
-          state.StatusBanner.UpdateTo
+          state.StatusBanner.Set
             $"Entered {nextStage.Title} - {nextStage.CompanyName}: {nextStage.BlockerName}"
-          |> ignore
         | Error err ->
-          state.StatusBanner.UpdateTo
+          state.StatusBanner.Set
             $"Stage load error for {nextStage.Title}: %A{err}"
-          |> ignore
 
   let handleDebuffEvents(state: State, events: DebuffEvent list) : unit =
     let elapsed = AVal.getValue state.Elapsed
@@ -320,9 +317,8 @@ module Application =
           state.Effects
         )
 
-        state.StatusBanner.UpdateTo
+        state.StatusBanner.Set
           $"ThreadPool Exhausted! Soft Reboot #{reboots} - kept all Tokens, Upgrades & Heroes."
-        |> ignore
 
   let handleEconomyEvents(state: State, events: EconomyEvent list) : unit =
     let elapsed = AVal.getValue state.Elapsed
@@ -338,24 +334,21 @@ module Application =
           | StaminaEfficiency(_, bonus) ->
             let cur = AVal.getValue state.Stamina.Current
             let maxS = AVal.getValue state.Projections.MaxStamina
-            state.Stamina.Current.UpdateTo(min maxS (cur + bonus)) |> ignore
+            state.Stamina.Current.Set(min maxS (cur + bonus))
           | _ -> ()
 
-          state.StatusBanner.UpdateTo $"Upgraded {def.Name} -> Lv.{int newLvl}"
-          |> ignore)
+          state.StatusBanner.Set $"Upgraded {def.Name} -> Lv.{int newLvl}")
       | HeroRecruited hero ->
         Catalog.tryFindLanguage hero
         |> ValueOption.iter(fun lang ->
-          state.StatusBanner.UpdateTo
-            $"{lang.Name} ({lang.Role}) joined the squad!"
-          |> ignore)
+          state.StatusBanner.Set $"{lang.Name} ({lang.Role}) joined the squad!")
 
   let manualStrike(state: State) : unit =
     let origin = AVal.getValue state.Movement.Position
     let clickDmg = AVal.getValue state.Projections.ClickPower
 
     Transaction.run(fun () ->
-      state.Swarms.AttackPulse.UpdateTo 1f |> ignore
+      state.Swarms.AttackPulse.Set 1f
       let elapsed = AVal.getValue state.Elapsed
       AudioBank.play(ShootVolley, elapsed, state.Audio)
 
@@ -364,7 +357,7 @@ module Application =
           Origin = origin
           ClickPower = clickDmg
         },
-        state.Swarms,
+        Swarms.query state.Swarms,
         state.Projectiles
       )
 
@@ -404,7 +397,7 @@ module Application =
         | AutoPilot -> "AUTO-PILOT enabled (press arrows/click to steer)"
         | Manual -> "MANUAL control enabled (2.5s idle switches to Auto)"
 
-      state.StatusBanner.UpdateTo label |> ignore)
+      state.StatusBanner.Set label)
     |> ignore
 
   let buyUpgrade
@@ -425,7 +418,7 @@ module Application =
           | InsufficientTokens(req, avail) ->
             $"Need {int req} tokens (have {int avail})."
 
-        state.StatusBanner.UpdateTo msg |> ignore
+        state.StatusBanner.Set msg
         outcome <- Error err)
     |> ignore
 
@@ -481,7 +474,7 @@ module Application =
 
     Transaction.run(fun () ->
       let elapsed = AVal.getValue state.Elapsed + dt32
-      state.Elapsed.UpdateTo elapsed |> ignore
+      state.Elapsed.Set elapsed
 
       let partyPos = AVal.getValue state.Movement.Position
 
@@ -521,7 +514,7 @@ module Application =
           state.Swarms
         )
 
-      projEvents <-
+      let projHits =
         Projectiles.tick(
           {
             Dt = dt32
@@ -532,9 +525,27 @@ module Application =
             ArenaSize = arenaSize
             Stage = stage
           },
-          state.Swarms,
+          Swarms.query state.Swarms,
           state.Projectiles
         )
+
+      let hitEvents = ResizeArray<SwarmEvent>()
+
+      for h in projHits do
+        match
+          Swarms.applyDamageAt(
+            {
+              EnemyIndex = h.EnemyIndex
+              Damage = h.Damage
+              Stage = h.Stage
+            },
+            state.Swarms
+          )
+        with
+        | ValueSome ev -> hitEvents.Add ev
+        | ValueNone -> ()
+
+      projEvents <- Seq.toList hitEvents
 
       if not(List.isEmpty projEvents) then
         Swarms.compactDeadAndPublish state.Swarms

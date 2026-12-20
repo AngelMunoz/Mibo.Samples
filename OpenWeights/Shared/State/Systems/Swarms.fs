@@ -41,25 +41,28 @@ type SwarmHitArgs = {
   Stage: StageDef
 }
 
-type SwarmsModel() =
-  member val Entries = ResizeArray<EnemyEntry>(32) with get
-  member val Shards = ResizeArray<ShardEntry>(48) with get
+type SwarmsModel(?stageIndex: int<StageIdx>, ?initialBossMaxHp: float<Damage>) =
+  member val Entries = ResizeArray<EnemyEntry>(32)
+  member val Shards = ResizeArray<ShardEntry>(48)
   member val NextEnemyId = 1 with get, set
   member val SpawnCursor = 0 with get, set
   member val SpawnTimer = 0.2f with get, set
 
-  member val StageIndex = CVal.create 0<StageIdx> with get, set
-  member val KillsInStage = CVal.create 0 with get, set
-  member val TotalKills = CVal.create 0 with get, set
-  member val BossSpawned = CVal.create false with get, set
-  member val StageCleared = CVal.create false with get, set
-  member val EnemiesSnapshot = CVal.create<EnemyView[]> [||] with get, set
-  member val ShardsSnapshot = CVal.create<TokenShardView[]> [||] with get, set
-  member val CurrentBossHp = CVal.create 0.0<Damage> with get, set
-  member val CurrentBossMaxHp = CVal.create 0.0<Damage> with get, set
-  member val CurrentBossAlive = CVal.create false with get, set
-  member val ContactDrainRate = CVal.create 0.0<Stamina / Seconds> with get, set
-  member val AttackPulse = CVal.create 0f with get, set
+  member val StageIndex = CVal.create(defaultArg stageIndex 0<StageIdx>)
+  member val KillsInStage = CVal.create 0
+  member val TotalKills = CVal.create 0
+  member val BossSpawned = CVal.create false
+  member val StageCleared = CVal.create false
+  member val EnemiesSnapshot = CVal.create<EnemyView[]> [||]
+  member val ShardsSnapshot = CVal.create<TokenShardView[]> [||]
+  member val CurrentBossHp = CVal.create 0.0<Damage>
+
+  member val CurrentBossMaxHp =
+    CVal.create(defaultArg initialBossMaxHp 0.0<Damage>)
+
+  member val CurrentBossAlive = CVal.create false
+  member val ContactDrainRate = CVal.create 0.0<Stamina / Seconds>
+  member val AttackPulse = CVal.create 0f
 
 module Swarms =
 
@@ -91,10 +94,10 @@ module Swarms =
     | SwarmShield -> EnemyHitRadius
 
   let init(initialStage: StageDef) : SwarmsModel =
-    let model = SwarmsModel()
-    model.StageIndex.Set initialStage.Index
-    model.CurrentBossMaxHp.Set(initialStage.BaseEnemyHp * 4.5)
-    model
+    SwarmsModel(
+      stageIndex = initialStage.Index,
+      initialBossMaxHp = initialStage.BaseEnemyHp * 4.5
+    )
 
   let publishSnapshots(model: SwarmsModel) : unit =
     let enemyArr = Array.zeroCreate<EnemyView> model.Entries.Count
@@ -138,21 +141,21 @@ module Swarms =
         Age = s.Age
       }
 
-    model.EnemiesSnapshot.UpdateTo enemyArr |> ignore
-    model.ShardsSnapshot.UpdateTo shardArr |> ignore
-    model.CurrentBossAlive.UpdateTo bossAlive |> ignore
-    model.CurrentBossHp.UpdateTo bossHp |> ignore
-    model.CurrentBossMaxHp.UpdateTo bossMaxHp |> ignore
+    model.EnemiesSnapshot.Set enemyArr
+    model.ShardsSnapshot.Set shardArr
+    model.CurrentBossAlive.Set bossAlive
+    model.CurrentBossHp.Set bossHp
+    model.CurrentBossMaxHp.Set bossMaxHp
 
   let resetWave(stage: StageDef, model: SwarmsModel) : unit =
     model.Entries.Clear()
     model.Shards.Clear()
     model.SpawnTimer <- 0.25f
-    model.KillsInStage.UpdateTo 0 |> ignore
-    model.BossSpawned.UpdateTo false |> ignore
-    model.StageCleared.UpdateTo false |> ignore
-    model.ContactDrainRate.UpdateTo 0.0<Stamina / Seconds> |> ignore
-    model.CurrentBossMaxHp.UpdateTo(stage.BaseEnemyHp * 4.5) |> ignore
+    model.KillsInStage.Set 0
+    model.BossSpawned.Set false
+    model.StageCleared.Set false
+    model.ContactDrainRate.Set 0.0<Stamina / Seconds>
+    model.CurrentBossMaxHp.Set(stage.BaseEnemyHp * 4.5)
     publishSnapshots model
 
   let resetToStage
@@ -226,6 +229,20 @@ module Swarms =
     match tryFindNearestEnemy(origin, maxRange, model) with
     | ValueSome idx -> ValueSome model.Entries[idx].Pos
     | ValueNone -> ValueNone
+
+  let query(model: SwarmsModel) : SwarmQuery = {
+    EnemyCount = fun () -> enemyCount model
+    EnemyIdAt = fun idx -> enemyIdAt(idx, model)
+    EnemyAliveAt = fun idx -> enemyAliveAt(idx, model)
+    EnemyPosAt = fun idx -> enemyPosAt(idx, model)
+    EnemyRadiusAt = fun idx -> enemyRadiusAt(idx, model)
+    TryFindNearestEnemy =
+      fun (origin, maxRange) -> tryFindNearestEnemy(origin, maxRange, model)
+    TryFindNearestEnemyPos =
+      fun (origin, maxRange) -> tryFindNearestEnemyPos(origin, maxRange, model)
+    TryFindNextChainEnemy =
+      fun (origin, excludeId) -> tryFindNextChainEnemy(origin, excludeId, model)
+  }
 
   let tryFindNearestShardPos
     (origin: Vector2, model: SwarmsModel)
@@ -347,7 +364,7 @@ module Swarms =
     let dt = max 0f args.Dt
     let arenaSize = Vector2(float32 args.Arena.Width, float32 args.Arena.Height)
     let pulse = max 0f (AVal.getValue model.AttackPulse - dt * 4.5f)
-    model.AttackPulse.UpdateTo pulse |> ignore
+    model.AttackPulse.Set pulse
 
     let events = ResizeArray<SwarmEvent>()
 
@@ -371,7 +388,7 @@ module Swarms =
 
       if not bossOut && kills >= args.Stage.KillsToBreakthrough then
         spawnFromGate(StageBoss, args.Arena, args.Stage, model)
-        model.BossSpawned.UpdateTo true |> ignore
+        model.BossSpawned.Set true
         events.Add(BossSpawned args.Stage.Index)
 
     // Steer enemies toward the party with pairwise separation (true swarm feel)
@@ -436,7 +453,7 @@ module Swarms =
         // Boss aura pressure (quota/throttle proximity drain)
         totalDrain <- totalDrain + e.DrainDps * 0.35
 
-    model.ContactDrainRate.UpdateTo totalDrain |> ignore
+    model.ContactDrainRate.Set totalDrain
 
     // Move & collect dropped Token Shards
     let mutable sIdx = model.Shards.Count - 1
@@ -479,6 +496,6 @@ module Swarms =
       | ValueNone -> []
       | ValueSome nextIdx ->
         let nextStage = Catalog.stageAt nextIdx
-        model.StageIndex.UpdateTo nextIdx |> ignore
+        model.StageIndex.Set nextIdx
         resetWave(nextStage, model)
         [ StageAdvanced nextIdx ]

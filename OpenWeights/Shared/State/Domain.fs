@@ -225,6 +225,24 @@ type FloatingTextView = {
 [<Struct>]
 type DebuffEvent = HazardActivated of pos: Vector2 * kind: DebuffKind
 
+[<Struct>]
+type ProjectileHit = {
+  EnemyIndex: int
+  Damage: float<Damage>
+  Stage: StageDef
+}
+
+type SwarmQuery = {
+  EnemyCount: unit -> int
+  EnemyIdAt: int -> int
+  EnemyAliveAt: int -> bool
+  EnemyPosAt: int -> Vector2
+  EnemyRadiusAt: int -> float32
+  TryFindNearestEnemy: Vector2 * float32 -> int voption
+  TryFindNearestEnemyPos: Vector2 * float32 -> Vector2 voption
+  TryFindNextChainEnemy: Vector2 * int -> int voption
+}
+
 module UpgradeTray =
   [<Literal>]
   let TopY = 602f

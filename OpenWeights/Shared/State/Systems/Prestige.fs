@@ -6,8 +6,8 @@ open OpenWeights.State
 
 [<Sealed>]
 type PrestigeModel() =
-  member val OpenRsiCount = CVal.create 0 with get, set
-  member val OpenWeightShards = CVal.create 0 with get, set
+  member val OpenRsiCount = CVal.create 0
+  member val OpenWeightShards = CVal.create 0
 
 module Prestige =
 

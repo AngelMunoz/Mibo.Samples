@@ -34,13 +34,12 @@ type DebuffsModel() =
   let mutable castCooldown = 1.6f
   let mutable castToggle = 0
 
-  member val DrainPerSec = CVal.create 0.0<Stamina / Seconds> with get, set
-  member val MoveSpeedMultiplier = CVal.create 1.0f with get, set
+  member val DrainPerSec = CVal.create 0.0<Stamina / Seconds>
+  member val MoveSpeedMultiplier = CVal.create 1.0f
 
-  member val ActiveDebuffName =
-    CVal.create<string voption> ValueNone with get, set
+  member val ActiveDebuffName = CVal.create<string voption> ValueNone
 
-  member val HazardsSnapshot = CVal.create<HazardZoneView[]> [||] with get, set
+  member val HazardsSnapshot = CVal.create<HazardZoneView[]> [||]
   member _.Slots = slots
 
   member _.CastCooldown
@@ -295,9 +294,9 @@ module Debuffs =
 
         arr
 
-    model.DrainPerSec.UpdateTo totalDrain |> ignore
-    model.MoveSpeedMultiplier.UpdateTo minSpeedMult |> ignore
-    model.ActiveDebuffName.UpdateTo activeLabel |> ignore
+    model.DrainPerSec.Set totalDrain
+    model.MoveSpeedMultiplier.Set minSpeedMult
+    model.ActiveDebuffName.Set activeLabel
     model.HazardsSnapshot.Set views
     events
 

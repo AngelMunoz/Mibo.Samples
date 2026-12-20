@@ -16,15 +16,16 @@ type MovementTickArgs = {
   MoveSpeedMultiplier: float32
 }
 
-type PartyMovementModel() =
-  member val Position = CVal.create Vector2.Zero with get, set
-  member val CameraPos = CVal.create Vector2.Zero with get, set
-  member val Facing = CVal.create 1f with get, set
-  member val MoveTarget = CVal.create<Vector2 voption> ValueNone with get, set
-  member val HeldScreenDir = CVal.create Vector2.Zero with get, set
-  member val IdleTimer = CVal.create 0f with get, set
-  member val Mode = CVal.create ControlMode.AutoPilot with get, set
-  member val WalkPhase = CVal.create 0f with get, set
+type PartyMovementModel
+  (?position: Vector2, ?cameraPos: Vector2, ?mode: ControlMode) =
+  member val Position = CVal.create(defaultArg position Vector2.Zero)
+  member val CameraPos = CVal.create(defaultArg cameraPos Vector2.Zero)
+  member val Facing = CVal.create 1f
+  member val MoveTarget = CVal.create<Vector2 voption> ValueNone
+  member val HeldScreenDir = CVal.create Vector2.Zero
+  member val IdleTimer = CVal.create 0f
+  member val Mode = CVal.create(defaultArg mode ControlMode.AutoPilot)
+  member val WalkPhase = CVal.create 0f
 
 module PartyMovement =
 
@@ -49,12 +50,11 @@ module PartyMovement =
     let arenaCenter =
       Vector2(float32 layout.Width * 0.5f, float32 layout.Height * 0.5f)
 
-    let model = PartyMovementModel()
-    model.Position.Set startPos
-    model.CameraPos.Set(Vector2.Lerp(startPos, arenaCenter, 0.65f))
-    model.Mode.Set ControlMode.Manual
-    model.IdleTimer.Set 0f
-    model
+    PartyMovementModel(
+      position = startPos,
+      cameraPos = Vector2.Lerp(startPos, arenaCenter, 0.65f),
+      mode = ControlMode.Manual
+    )
 
   let resetForLayout(layout: ArenaLayout, model: PartyMovementModel) : unit =
     let startPos = IsoMath.cellCenter layout.HeroAnchorCell
@@ -62,41 +62,38 @@ module PartyMovement =
     let arenaCenter =
       Vector2(float32 layout.Width * 0.5f, float32 layout.Height * 0.5f)
 
-    model.Position.UpdateTo startPos |> ignore
-
-    model.CameraPos.UpdateTo(Vector2.Lerp(startPos, arenaCenter, 0.65f))
-    |> ignore
-
-    model.MoveTarget.UpdateTo ValueNone |> ignore
+    model.Position.Set startPos
+    model.CameraPos.Set(Vector2.Lerp(startPos, arenaCenter, 0.65f))
+    model.MoveTarget.Set ValueNone
 
   let setHeldScreenDir(dir: Vector2, model: PartyMovementModel) : unit =
-    model.HeldScreenDir.UpdateTo dir |> ignore
+    model.HeldScreenDir.Set dir
 
     if dir.LengthSquared() > 0.0001f then
-      model.MoveTarget.UpdateTo ValueNone |> ignore
-      model.IdleTimer.UpdateTo 0f |> ignore
-      model.Mode.UpdateTo ControlMode.Manual |> ignore
+      model.MoveTarget.Set ValueNone
+      model.IdleTimer.Set 0f
+      model.Mode.Set ControlMode.Manual
 
   let setMoveTarget
     (worldPos: Vector2, arenaSize: Vector2, model: PartyMovementModel)
     : unit =
     let clamped = IsoMath.clampToArena(worldPos, arenaSize, ArenaMargin)
-    model.MoveTarget.UpdateTo(ValueSome clamped) |> ignore
-    model.IdleTimer.UpdateTo 0f |> ignore
-    model.Mode.UpdateTo ControlMode.Manual |> ignore
+    model.MoveTarget.Set(ValueSome clamped)
+    model.IdleTimer.Set 0f
+    model.Mode.Set ControlMode.Manual
 
   let toggleMode(model: PartyMovementModel) : ControlMode =
     let next =
       match AVal.getValue model.Mode with
       | Manual ->
-        model.MoveTarget.UpdateTo ValueNone |> ignore
-        model.IdleTimer.UpdateTo AutoMoveDelay |> ignore
+        model.MoveTarget.Set ValueNone
+        model.IdleTimer.Set AutoMoveDelay
         AutoPilot
       | AutoPilot ->
-        model.IdleTimer.UpdateTo 0f |> ignore
+        model.IdleTimer.Set 0f
         Manual
 
-    model.Mode.UpdateTo next |> ignore
+    model.Mode.Set next
     next
 
   let computeAutoWaypoint
@@ -271,15 +268,15 @@ module PartyMovement =
     let screenVelX = outcome.Direction.X - outcome.Direction.Y
 
     if abs screenVelX > 0.05f then
-      model.Facing.UpdateTo(if screenVelX >= 0f then 1f else -1f) |> ignore
+      model.Facing.Set(if screenVelX >= 0f then 1f else -1f)
 
     if outcome.Direction.LengthSquared() > 0.0025f then
       let rate = if outcome.Mode = AutoPilot then 6.5f else 9.0f
       let phase = AVal.getValue model.WalkPhase + dt * rate
-      model.WalkPhase.UpdateTo phase |> ignore
+      model.WalkPhase.Set phase
 
-    model.Position.UpdateTo clampedPos |> ignore
-    model.CameraPos.UpdateTo nextCam |> ignore
-    model.Mode.UpdateTo outcome.Mode |> ignore
-    model.IdleTimer.UpdateTo outcome.IdleTimer |> ignore
-    model.MoveTarget.UpdateTo outcome.Target |> ignore
+    model.Position.Set clampedPos
+    model.CameraPos.Set nextCam
+    model.Mode.Set outcome.Mode
+    model.IdleTimer.Set outcome.IdleTimer
+    model.MoveTarget.Set outcome.Target
