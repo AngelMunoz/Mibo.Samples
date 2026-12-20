@@ -573,40 +573,205 @@ module ArenaView =
             buffer
           )
 
+  let skyPalette(stage: StageDef) : Mibo.Color * Mibo.Color * Mibo.Color =
+    match stage.BossId with
+    | CoupletBoss ->
+      Mibo.Color.rgb 24uy 18uy 28uy,
+      Mibo.Color.rgb 58uy 36uy 44uy,
+      Mibo.Color.rgb 235uy 178uy 96uy
+    | Quip4oBoss ->
+      Mibo.Color.rgb 10uy 18uy 36uy,
+      Mibo.Color.rgb 24uy 54uy 84uy,
+      Mibo.Color.rgb 96uy 212uy 255uy
+    | BalladBoss ->
+      Mibo.Color.rgb 28uy 16uy 26uy,
+      Mibo.Color.rgb 78uy 34uy 48uy,
+      Mibo.Color.rgb 245uy 148uy 88uy
+    | RuminateO3Boss ->
+      Mibo.Color.rgb 12uy 12uy 34uy,
+      Mibo.Color.rgb 42uy 30uy 82uy,
+      Mibo.Color.rgb 164uy 118uy 255uy
+    | SymphonyBoss ->
+      Mibo.Color.rgb 32uy 10uy 18uy,
+      Mibo.Color.rgb 92uy 24uy 38uy,
+      Mibo.Color.rgb 255uy 110uy 92uy
+    | PaywallSovereignBoss ->
+      Mibo.Color.rgb 8uy 14uy 24uy,
+      Mibo.Color.rgb 20uy 42uy 62uy,
+      Mibo.Color.rgb 72uy 235uy 220uy
+    | HypocriteSingularityBoss ->
+      Mibo.Color.rgb 22uy 6uy 16uy,
+      Mibo.Color.rgb 86uy 14uy 32uy,
+      Mibo.Color.rgb 255uy 68uy 108uy
+
+  let drawSkybox(frame: Frame.RenderFrame, buffer: RenderBuffer2D) : unit =
+    let topCol, midCol, glowCol = skyPalette frame.Stage
+    let bands = 16
+    let bandH = 800f / float32 bands
+
+    for i in 0 .. bands - 1 do
+      let t = float32 i / float32(bands - 1)
+
+      let c =
+        if t < 0.55f then
+          let u = t / 0.55f
+
+          let r =
+            byte(float32 topCol.R + (float32 midCol.R - float32 topCol.R) * u)
+
+          let g =
+            byte(float32 topCol.G + (float32 midCol.G - float32 topCol.G) * u)
+
+          let b =
+            byte(float32 topCol.B + (float32 midCol.B - float32 topCol.B) * u)
+
+          Mibo.Color.rgb r g b
+        else
+          let u = (t - 0.55f) / 0.45f
+          let r = byte(float32 midCol.R * (1f - u * 0.62f))
+          let g = byte(float32 midCol.G * (1f - u * 0.62f))
+          let b = byte(float32 midCol.B * (1f - u * 0.55f))
+          Mibo.Color.rgb r g b
+
+      buffer
+        .fillRect(
+          0f,
+          float32 i * bandH,
+          1280f,
+          bandH + 1f,
+          c,
+          layer = Layers.Backdrop
+        )
+        .drop()
+
+    // Distant ambient horizon pulse + parallax monolith/tower silhouettes
+    let pulse =
+      0.7f
+      + 0.3f
+        * MathF.Sin(frame.Elapsed * (0.45f + float32 frame.Stage.Tier * 0.15f))
+
+    let horizonAlpha =
+      byte(Math.Clamp((22f + float32 frame.Stage.Tier * 9f) * pulse, 12f, 76f))
+
+    let horizonY = 235f - frame.CameraPos.Y * 1.4f
+
+    buffer
+      .fillEllipse(
+        640,
+        int horizonY,
+        720f,
+        145f,
+        {
+          R = glowCol.R
+          G = glowCol.G
+          B = glowCol.B
+          A = horizonAlpha
+        },
+        layer = Layers.Backdrop
+      )
+      .drop()
+
+    // Parallax monolith silhouettes drifting gently with the camera
+    let monoShift = frame.CameraPos.X * 5.0f
+
+    let monoAlpha =
+      byte(Math.Clamp(60f + float32 frame.Stage.Tier * 14f, 60f, 125f))
+
+    for i in 0..11 do
+      let seedX = float32((i * 157 + 30) % 1440) - 80f
+      let rawX = (seedX - monoShift) % 1440f
+      let mx = (if rawX < 0f then rawX + 1440f else rawX) - 80f
+      let mw = 28f + float32((i * 23) % 44)
+      let mh = 95f + float32((i * 41) % 165) + float32 frame.Stage.Tier * 12f
+      let my = 310f - mh * 0.55f
+
+      buffer
+        .fillRect(
+          mx,
+          my,
+          mw,
+          mh,
+          {
+            R = byte(topCol.R / 2uy + 4uy)
+            G = byte(topCol.G / 2uy + 4uy)
+            B = byte(topCol.B / 2uy + 8uy)
+            A = monoAlpha
+          },
+          layer = Layers.Backdrop
+        )
+        .rectOutline(
+          mx,
+          my,
+          mw,
+          mh,
+          {
+            R = glowCol.R
+            G = glowCol.G
+            B = glowCol.B
+            A = byte(18 + frame.Stage.Tier * 8)
+          },
+          thickness = 1f,
+          layer = Layers.Backdrop
+        )
+        .drop()
+
   let drawAmbientMotes
     (frame: Frame.RenderFrame, buffer: RenderBuffer2D)
     : unit =
-    let rgb =
-      match frame.Stage.Company with
-      | ClosedAI -> struct (110uy, 205uy, 255uy)
-      | Misantropic -> struct (250uy, 198uy, 108uy)
+    let _, _, glowCol = skyPalette frame.Stage
+    let r = glowCol.R
+    let g = glowCol.G
+    let b = glowCol.B
+    let stageIdx = int frame.Stage.Index
+    let moteCount = Math.Clamp(22 + stageIdx * 12, 22, 96)
+    let speedBoost = 1f + float32 stageIdx * 0.28f
+    let sizeBoost = 1f + float32 stageIdx * 0.16f
+    let camOffX = frame.CameraPos.X * 16f
+    let camOffY = frame.CameraPos.Y * 8f
 
-    let struct (r, g, b) = rgb
-    let camOffX = frame.CameraPos.X * 14f
-    let camOffY = frame.CameraPos.Y * 7f
-
-    for i in 0..23 do
+    for i in 0 .. moteCount - 1 do
       let seedX = float32((i * 197 + 41) % 1280)
       let seedY = float32((i * 131 + 19) % 520)
+      let swayX = MathF.Sin(frame.Elapsed * 0.8f + float32 i * 0.7f) * 18f
 
-      let rawX = (seedX - camOffX + frame.Elapsed * float32(6 + i % 5)) % 1280f
+      let rawX =
+        (seedX - camOffX
+         + frame.Elapsed * float32(6 + i % 6) * speedBoost
+         + swayX)
+          %
+          1280f
 
       let px = if rawX < 0f then rawX + 1280f else rawX
 
-      let driftY = MathF.Sin(frame.Elapsed * 0.9f + float32 i) * 14f
-      let rawY = (seedY - camOffY + driftY) % 510f
+      // Later stages drift upward faster like ominous embers/ash.
+      let rise = frame.Elapsed * float32(8 + i % 10) * speedBoost
+      let rawY = (seedY - camOffY - rise) % 520f
+      let py = 66f + (if rawY < 0f then rawY + 520f else rawY)
 
-      let py = 70f + (if rawY < 0f then rawY + 510f else rawY)
+      let pulse =
+        abs(
+          MathF.Sin(frame.Elapsed * (1.3f + float32(i % 4) * 0.35f) + float32 i)
+        )
+
+      let baseAlpha = 34f + float32 stageIdx * 12f
 
       let alpha =
-        byte(28f + 26f * abs(MathF.Sin(frame.Elapsed * 1.4f + float32 i)))
+        byte(
+          Math.Clamp(
+            baseAlpha + (44f + float32 stageIdx * 8f) * pulse,
+            24f,
+            200f
+          )
+        )
+
+      let radius = (1.8f + float32(i % 3) * 0.65f) * sizeBoost
 
       buffer
         .fillEllipse(
           int px,
           int py,
-          2.2f,
-          2.2f,
+          radius,
+          radius,
           { R = r; G = g; B = b; A = alpha },
           layer = Layers.Projectiles
         )
@@ -1352,9 +1517,9 @@ module ArenaView =
       )
       .text(
         font,
-        $"AUTO: {polLabel} | {advText}",
+        $"{polLabel} | {advText}",
         Vector2(464f, UpgradeTray.TabY + 6f),
-        12f,
+        11f,
         tint = Mibo.Color.rgb 170uy 225uy 215uy,
         layer = Layers.Labels
       )
@@ -1362,9 +1527,9 @@ module ArenaView =
 
     frame.SkillSlots
     |> Array.iteri(fun idx slot ->
-      let sx = 766f + float32 idx * 124f
+      let sx = 660f + float32 idx * 100f
       let sy = UpgradeTray.TabY + 2f
-      let sw = 118f
+      let sw = 96f
       let sh = UpgradeTray.TabH - 4f
 
       let sbg =
@@ -1690,16 +1855,7 @@ module ArenaView =
     let assets = GameContext.getService<IAssets> ctx
     let font = Fonts.hud()
 
-    buffer
-      .fillRect(
-        0f,
-        0f,
-        1280f,
-        800f,
-        bgColor frame.Stage.Company,
-        layer = Layers.Backdrop
-      )
-      .drop()
+    drawSkybox(frame, buffer)
 
     drawFloor(frame, buffer)
     drawArenaOverlays(frame, buffer)
@@ -1748,3 +1904,17 @@ module ArenaView =
     drawFloatingTexts(frame, font, buffer)
     drawHud(frame, font, buffer)
     drawMinimap(frame, buffer)
+
+    if frame.TransitionAlpha > 0.005f then
+      let a = byte(Math.Clamp(frame.TransitionAlpha * 255f, 0f, 255f))
+
+      buffer
+        .fillRect(
+          0f,
+          0f,
+          1280f,
+          800f,
+          { R = 4uy; G = 6uy; B = 12uy; A = a },
+          layer = Layers.Labels + 50<RenderLayer>
+        )
+        .drop()

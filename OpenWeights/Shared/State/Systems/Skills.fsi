@@ -10,6 +10,8 @@ type SkillId =
   | GcCollect
   | RoslynStorm
   | ReactiveCascade
+  | CrescentBarrage
+  | DirectIlLance
 
 [<Struct>]
 type SkillSlotView = {

@@ -41,6 +41,8 @@ module Projectiles =
   val fireManualVolley:
     args: ManualVolleyArgs * query: SwarmQuery * model: ProjectilesModel -> unit
 
+  val firedHeroes: model: ProjectilesModel -> ResizeArray<LanguageId>
+
   val tick:
     args: ProjectileTickArgs * query: SwarmQuery * model: ProjectilesModel ->
       ProjectileHit list

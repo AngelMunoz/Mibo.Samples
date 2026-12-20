@@ -31,6 +31,8 @@ type State = {
   Projections: Projections
   Arena: cval<ArenaLayout>
   Elapsed: cval<float32>
+  TransitionAlpha: cval<float32>
+  TransitionPhase: cval<int>
   StatusBanner: cval<string>
   SavePath: string
 }
@@ -74,8 +76,10 @@ module State =
         Projections = projections
         Arena = CVal.create layout
         Elapsed = CVal.create 0f
+        TransitionAlpha = CVal.create 0f
+        TransitionPhase = CVal.create 0
         StatusBanner =
           CVal.create
-            "Arrows/Click: Move | F1-F3: Tabs | 1-8: Buy | Q/E/R/F: Skills | SPACE: Volley | F5/F9: Save/Load"
+            "Arrows/Click: Move | F1-F3: Tabs | 1-8: Buy | Q/E/R/F/X/C: Skills | SPACE: Volley | F5/F9: Save/Load"
         SavePath = cfg.SavePath
       })

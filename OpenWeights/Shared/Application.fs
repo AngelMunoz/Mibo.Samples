@@ -127,6 +127,8 @@ module Application =
         Automation.setPolicy(ManualOnly, state.Automation)
         Automation.setTab(GlobalTab, state.Automation)
         state.Automation.AutoAdvance.Set false
+        state.TransitionAlpha.Set 0f
+        state.TransitionPhase.Set 0
 
         state.StatusBanner.Set "Progress wiped! Fresh start on Stage 1.")
       |> ignore)
@@ -404,7 +406,19 @@ module Application =
     Transaction.run(fun () ->
       state.Swarms.AttackPulse.Set 1f
       let elapsed = AVal.getValue state.Elapsed
-      AudioBank.play(ShootVolley, elapsed, state.Audio)
+
+      AudioBank.playThrottled(
+        "manual_shot",
+        ShootVolley,
+        {
+          Volume = 0.40f
+          Pan = 0f
+          Pitch = 1.04f
+        },
+        0.08f,
+        elapsed,
+        state.Audio
+      )
 
       Projectiles.fireManualVolley(
         {
@@ -577,7 +591,7 @@ module Application =
       | ValueSome effect ->
         castOk <- true
         state.Swarms.AttackPulse.Set 1f
-        AudioBank.play(StageClearedCue, elapsed, state.Audio)
+        AudioBank.play(SkillCastCue, elapsed, state.Audio)
 
         match effect with
         | PurgeHazardsAndHeal(fraction, pos) ->
@@ -669,6 +683,16 @@ module Application =
       handleSwarmEvents(state, events))
     |> ignore
 
+  let requestStageAdvance(state: State) : unit =
+    Transaction.run(fun () ->
+      let canBreak = AVal.getValue state.Projections.CanBreakthrough
+      let phase = AVal.getValue state.TransitionPhase
+
+      if canBreak && phase = 0 then
+        state.TransitionPhase.Set 1
+        state.TransitionAlpha.Set 0f)
+    |> ignore
+
   let init
     (getState: unit -> State)
     (ctx: AdaptiveFrameContext)
@@ -678,6 +702,10 @@ module Application =
     match GameContext.tryGetService<IAudio> ctx.Context with
     | ValueSome audio -> AudioBank.attach(audio, state.Audio)
     | ValueNone -> ()
+
+    ctx.Audio.setMusicVolume 0.72f
+    state.Audio.CurrentTrack <- AudioBank.MisantropicMusicKey
+    ctx.Audio.playMusic AudioBank.MisantropicMusicKey
 
     AdaptiveInit.ofFrameBuilder(Frame.force getState)
 
@@ -766,6 +794,17 @@ module Application =
         )
 
       let hitEvents = ResizeArray<SwarmEvent>()
+      let elapsedNow = AVal.getValue state.Elapsed
+
+      for lang in Projectiles.firedHeroes state.Projectiles do
+        AudioBank.playThrottled(
+          $"hero_shot_%A{lang}",
+          ShootVolley,
+          AudioBank.heroShotVoice lang,
+          0.16f,
+          elapsedNow,
+          state.Audio
+        )
 
       for h in projHits do
         match
@@ -779,7 +818,19 @@ module Application =
           )
         with
         | ValueSome ev -> hitEvents.Add ev
-        | ValueNone -> ()
+        | ValueNone ->
+          AudioBank.playThrottled(
+            "enemy_hit",
+            EnemyKilledCue,
+            {
+              Volume = 0.24f
+              Pan = 0f
+              Pitch = 0.70f
+            },
+            0.18f,
+            elapsedNow,
+            state.Audio
+          )
 
       projEvents <- Seq.toList hitEvents
 
@@ -803,9 +854,23 @@ module Application =
       Effects.tick(dt32, state.Effects)
       Skills.tick(dt32, activeHeroes, state.Skills)
 
-      let rawDrain =
-        AVal.getValue state.Swarms.ContactDrainRate
-        + AVal.getValue state.Debuffs.DrainPerSec
+      let contactDrain = AVal.getValue state.Swarms.ContactDrainRate
+
+      if contactDrain > 0.0<Stamina / Seconds> then
+        AudioBank.playThrottled(
+          "enemy_drain",
+          HazardActivatedCue,
+          {
+            Volume = 0.22f
+            Pan = 0f
+            Pitch = 0.76f
+          },
+          0.75f,
+          elapsedNow,
+          state.Audio
+        )
+
+      let rawDrain = contactDrain + AVal.getValue state.Debuffs.DrainPerSec
 
       staminaEvents <-
         Stamina.tick(
@@ -818,6 +883,16 @@ module Application =
           state.Stamina
         ))
     |> ignore
+
+    let bossActive =
+      AVal.getValue state.Swarms.CurrentBossAlive
+      || int stage.Index >= Prestige.FinalStageIndex
+
+    let desiredTrack = AudioBank.trackKeyFor(stage.Company, bossActive)
+
+    if state.Audio.CurrentTrack <> desiredTrack then
+      state.Audio.CurrentTrack <- desiredTrack
+      ctx.Audio.playMusic desiredTrack
 
     if
       not(List.isEmpty swarmEvents)
@@ -845,11 +920,49 @@ module Application =
       ctx.Intents.post(fun () -> buyUpgrade(upgradeId, state) |> ignore)
     | ValueNone -> ()
 
-    if
-      AVal.getValue state.Automation.AutoAdvance
-      && AVal.getValue state.Projections.CanBreakthrough
-    then
-      ctx.Intents.post(fun () -> breakthroughStage state)
+    // Slow fade-out -> stage advance -> slow fade-in for Auto-Advance so boss
+    // defeat VFX and clear banners stay visible before jumping stages.
+    let autoAdvance = AVal.getValue state.Automation.AutoAdvance
+    let canBreak = AVal.getValue state.Projections.CanBreakthrough
+    let fadePhase = AVal.getValue state.TransitionPhase
+    let fadeAlpha = AVal.getValue state.TransitionAlpha
+
+    match fadePhase with
+    | 0 ->
+      if autoAdvance && canBreak then
+        Transaction.run(fun () ->
+          state.TransitionPhase.Set 1
+          state.TransitionAlpha.Set 0f)
+        |> ignore
+    | 1 ->
+      if not canBreak then
+        Transaction.run(fun () ->
+          state.TransitionPhase.Set 0
+          state.TransitionAlpha.Set 0f)
+        |> ignore
+      else
+        let nextAlpha = min 1f (fadeAlpha + dt32 / 1.1f)
+
+        if nextAlpha >= 1f then
+          ctx.Intents.post(fun () ->
+            Transaction.run(fun () ->
+              let events = Swarms.tryAdvanceStage state.Swarms
+              handleSwarmEvents(state, events)
+              state.TransitionAlpha.Set 1f
+              state.TransitionPhase.Set 2)
+            |> ignore)
+        else
+          Transaction.run(fun () -> state.TransitionAlpha.Set nextAlpha)
+          |> ignore
+    | _ ->
+      let nextAlpha = max 0f (fadeAlpha - dt32 / 0.85f)
+
+      Transaction.run(fun () ->
+        state.TransitionAlpha.Set nextAlpha
+
+        if nextAlpha <= 0f then
+          state.TransitionPhase.Set 0)
+      |> ignore
 
   let program
     (boot: AdaptiveFrameContext -> unit)

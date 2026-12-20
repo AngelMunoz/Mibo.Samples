@@ -3,6 +3,7 @@ namespace OpenWeights.State.Systems
 open System.Collections.Generic
 open Mibo.Adaptive
 open Mibo.Audio
+open OpenWeights.State
 
 [<Struct>]
 type SoundCue =
@@ -15,11 +16,14 @@ type SoundCue =
   | SoftRebootCue
   | StageClearedCue
   | PrestigeRsiCue
+  | SkillCastCue
 
 [<Sealed>]
 type AudioBank() =
   let mutable service: IAudio voption = ValueNone
+  let mutable currentTrack = ""
   let lastPlayed = Dictionary<SoundCue, float32>()
+  let lastKeyPlayed = Dictionary<string, float32>()
   member val Muted = CVal.create false
   member val PlayCount = CVal.create 0
 
@@ -27,9 +31,34 @@ type AudioBank() =
     with get () = service
     and set v = service <- v
 
+  member _.CurrentTrack
+    with get () = currentTrack
+    and set v = currentTrack <- v
+
   member _.LastPlayed = lastPlayed
+  member _.LastKeyPlayed = lastKeyPlayed
 
 module AudioBank =
+
+  [<Literal>]
+  let AmbientMusicKey = "ow_ambient"
+
+  [<Literal>]
+  let MisantropicMusicKey = "ow_music_misantropic"
+
+  [<Literal>]
+  let ClosedAiMusicKey = "ow_music_closedai"
+
+  [<Literal>]
+  let BossMusicKey = "ow_music_boss"
+
+  let trackKeyFor(company: CompanyId, bossActive: bool) : string =
+    if bossActive then
+      BossMusicKey
+    else
+      match company with
+      | Misantropic -> MisantropicMusicKey
+      | ClosedAI -> ClosedAiMusicKey
 
   let keyFor(cue: SoundCue) : string =
     match cue with
@@ -42,6 +71,7 @@ module AudioBank =
     | SoftRebootCue -> "ow_reboot"
     | StageClearedCue -> "ow_clear"
     | PrestigeRsiCue -> "ow_prestige"
+    | SkillCastCue -> "ow_skill"
 
   let cooldownFor(cue: SoundCue) : float32 =
     match cue with
@@ -50,6 +80,7 @@ module AudioBank =
     | ShardPickupCue -> 0.06f
     | UpgradeBoughtCue -> 0.05f
     | HazardActivatedCue -> 0.25f
+    | SkillCastCue -> 0.15f
     | BossSpawnedCue
     | SoftRebootCue
     | StageClearedCue
@@ -57,8 +88,71 @@ module AudioBank =
 
   let init() : AudioBank = AudioBank()
 
+  let setTrack(trackKey: string, bank: AudioBank) : unit =
+    if bank.CurrentTrack <> trackKey then
+      bank.CurrentTrack <- trackKey
+
+      match bank.Service with
+      | ValueSome audio -> audio.PlayMusic trackKey
+      | ValueNone -> ()
+
   let attach(audio: IAudio, bank: AudioBank) : unit =
     bank.Service <- ValueSome audio
+    let muted = AVal.getValue bank.Muted
+    audio.SetMasterVolume(if muted then 0f else 1f)
+
+  let heroShotVoice(lang: LanguageId) : Voice =
+    match lang with
+    | FSharp -> {
+        Volume = 0.18f
+        Pan = 0f
+        Pitch = 1.00f
+      }
+    | CSharp -> {
+        Volume = 0.18f
+        Pan = 0f
+        Pitch = 0.86f
+      }
+    | GSharp -> {
+        Volume = 0.22f
+        Pan = 0f
+        Pitch = 1.28f
+      }
+    | Mew -> {
+        Volume = 0.20f
+        Pan = 0f
+        Pitch = 1.50f
+      }
+    | Oly -> {
+        Volume = 0.22f
+        Pan = 0f
+        Pitch = 0.72f
+      }
+
+  let playThrottled
+    (
+      key: string,
+      cue: SoundCue,
+      voice: Voice,
+      cooldown: float32,
+      elapsedSec: float32,
+      bank: AudioBank
+    ) : unit =
+    let muted = AVal.getValue bank.Muted
+
+    if not muted then
+      let ready =
+        match bank.LastKeyPlayed.TryGetValue key with
+        | true, prev -> elapsedSec - prev >= cooldown
+        | false, _ -> true
+
+      if ready then
+        bank.LastKeyPlayed[key] <- elapsedSec
+        bank.PlayCount.Set(AVal.getValue bank.PlayCount + 1)
+
+        match bank.Service with
+        | ValueSome audio -> audio.Play(keyFor cue, voice)
+        | ValueNone -> ()
 
   let toggleMute(bank: AudioBank) : bool =
     let next = not(AVal.getValue bank.Muted)

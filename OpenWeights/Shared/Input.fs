@@ -107,7 +107,7 @@ module Input =
                 posting.Post(fun () -> Application.manualStrike cell.Value)
               | KeyCode.Enter ->
                 posting.Post(fun () ->
-                  Application.breakthroughStage cell.Value)
+                  Application.requestStageAdvance cell.Value)
               | KeyCode.Tab ->
                 posting.Post(fun () -> Application.toggleAutoMode cell.Value)
               | KeyCode.P ->
@@ -132,6 +132,12 @@ module Input =
               | KeyCode.F ->
                 posting.Post(fun () ->
                   Application.castSkill(ReactiveCascade, cell.Value) |> ignore)
+              | KeyCode.X ->
+                posting.Post(fun () ->
+                  Application.castSkill(CrescentBarrage, cell.Value) |> ignore)
+              | KeyCode.C ->
+                posting.Post(fun () ->
+                  Application.castSkill(DirectIlLance, cell.Value) |> ignore)
               | KeyCode.F1 ->
                 posting.Post(fun () ->
                   Application.setTrayTab(GlobalTab, cell.Value))

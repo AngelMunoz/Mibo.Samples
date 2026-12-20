@@ -28,6 +28,8 @@ type State = {
   Projections: Projections
   Arena: cval<ArenaLayout>
   Elapsed: cval<float32>
+  TransitionAlpha: cval<float32>
+  TransitionPhase: cval<int>
   StatusBanner: cval<string>
   SavePath: string
 }

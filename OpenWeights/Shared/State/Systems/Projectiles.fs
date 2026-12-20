@@ -73,6 +73,7 @@ type ProjectilesModel() =
   member val Entries = ResizeArray<ProjectileEntry>(96) with get
   member val Beams = ResizeArray<BeamEntry>(24) with get
   member val Cooldowns = Array.create 5 0.0f with get
+  member val FiredThisTick = ResizeArray<LanguageId>(5) with get
 
   member val ProjectilesSnapshot = CVal.create<ProjectileView[]> [||]
 
@@ -149,8 +150,12 @@ module Projectiles =
   let clear(model: ProjectilesModel) : unit =
     model.Entries.Clear()
     model.Beams.Clear()
+    model.FiredThisTick.Clear()
     Array.fill model.Cooldowns 0 model.Cooldowns.Length 0f
     publishSnapshots model
+
+  let firedHeroes(model: ProjectilesModel) : ResizeArray<LanguageId> =
+    model.FiredThisTick
 
   let spawn(args: SpawnProjArgs, model: ProjectilesModel) : unit =
     if
@@ -331,6 +336,7 @@ module Projectiles =
     : ProjectileHit list =
     let dt = max 0f args.Dt
     let hits = ResizeArray<ProjectileHit>()
+    model.FiredThisTick.Clear()
 
     args.ActiveHeroes
     |> Array.iteri(fun idx hero ->
@@ -353,6 +359,8 @@ module Projectiles =
           )
         with
         | Some firedHits ->
+          model.FiredThisTick.Add hero.Id
+
           for h in firedHits do
             hits.Add h
 

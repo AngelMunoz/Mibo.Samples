@@ -803,4 +803,144 @@ let tests =
         finally
           if System.IO.File.Exists tmpSave then
             System.IO.File.Delete tmpSave)
+
+    testCase
+      "Auto-Advance uses a slow fade-out before advancing and fades back in"
+      (fun () ->
+        let state, runner = mkRunner WorldConfig.defaults
+
+        runner.Post(fun () ->
+          Application.toggleAutoAdvance state
+
+          Transaction.run(fun () -> state.Swarms.StageCleared.Set true)
+          |> ignore)
+
+        let early = runner.Step(TimeSpan.FromSeconds 0.05)
+        Expect.equal (int early.Stage.Index) 0 "does not jump immediately"
+
+        let mutable mid = early
+
+        for _ in 1..10 do
+          mid <- runner.Step(TimeSpan.FromSeconds 0.05)
+
+        Expect.equal (int mid.Stage.Index) 0 "still fading out at 0.55s"
+        Expect.isGreaterThan mid.TransitionAlpha 0.25f "fade-out alpha rises"
+
+        let mutable advanced = mid
+
+        for _ in 1..20 do
+          advanced <- runner.Step(TimeSpan.FromSeconds 0.05)
+
+        Expect.equal (int advanced.Stage.Index) 1 "advanced after fade-out"
+
+        let mutable settled = advanced
+
+        for _ in 1..25 do
+          settled <- runner.Step(TimeSpan.FromSeconds 0.05)
+
+        Expect.floatClose
+          Accuracy.medium
+          (float settled.TransitionAlpha)
+          0.0
+          "fade-in returns alpha to 0")
+
+    testCase
+      "Mew CrescentBarrage and Oly DirectIlLance obey unlocks and cast waves"
+      (fun () ->
+        let cfg = {
+          WorldConfig.defaults with
+              StartingTokens = 5000.0<Tokens>
+        }
+
+        let state, runner = mkRunner cfg
+        let _ = runner.Step(TimeSpan.FromSeconds 0.016)
+        let mutable mewLocked = true
+        let mutable olyLocked = true
+        let mutable mewCast = false
+        let mutable olyCast = false
+
+        runner.Post(fun () ->
+          mewLocked <- not(Application.castSkill(CrescentBarrage, state))
+          olyLocked <- not(Application.castSkill(DirectIlLance, state))
+          Application.buyUpgrade(RecruitMew, state) |> ignore
+          Application.buyUpgrade(RecruitOly, state) |> ignore)
+
+        let _ = runner.Step(TimeSpan.FromSeconds 0.016)
+
+        runner.Post(fun () ->
+          mewCast <- Application.castSkill(CrescentBarrage, state)
+          olyCast <- Application.castSkill(DirectIlLance, state))
+
+        let after = runner.Step(TimeSpan.FromSeconds 0.016)
+        Expect.isTrue mewLocked "CrescentBarrage locked before Mew"
+        Expect.isTrue olyLocked "DirectIlLance locked before Oly"
+        Expect.isTrue mewCast "CrescentBarrage casts after recruiting Mew"
+        Expect.isTrue olyCast "DirectIlLance casts after recruiting Oly"
+        Expect.equal after.SkillSlots.Length 6 "six skill slots published"
+
+        Expect.isGreaterThanOrEqual
+          after.SkillWaves.Length
+          2
+          "two waves active")
+
+    testCase
+      "manual requestStageAdvance uses the same fade-out/fade-in when AutoAdvance is off"
+      (fun () ->
+        let state, runner = mkRunner WorldConfig.defaults
+
+        runner.Post(fun () ->
+          Transaction.run(fun () -> state.Swarms.StageCleared.Set true)
+          |> ignore)
+
+        let _ = runner.Step(TimeSpan.FromSeconds 0.05)
+
+        runner.Post(fun () -> Application.requestStageAdvance state)
+        let start = runner.Step(TimeSpan.FromSeconds 0.05)
+        Expect.isFalse start.AutoAdvance "AutoAdvance stays off"
+        Expect.equal (int start.Stage.Index) 0 "does not jump immediately"
+
+        let mutable frame = start
+
+        for _ in 1..12 do
+          frame <- runner.Step(TimeSpan.FromSeconds 0.05)
+
+        Expect.equal (int frame.Stage.Index) 0 "still fading out"
+        Expect.isGreaterThan frame.TransitionAlpha 0.3f "fade-out active"
+
+        for _ in 1..20 do
+          frame <- runner.Step(TimeSpan.FromSeconds 0.05)
+
+        Expect.equal (int frame.Stage.Index) 1 "advanced after manual fade-out"
+
+        for _ in 1..25 do
+          frame <- runner.Step(TimeSpan.FromSeconds 0.05)
+
+        Expect.floatClose
+          Accuracy.medium
+          (float frame.TransitionAlpha)
+          0.0
+          "fade-in settles back to 0")
+
+    testCase
+      "AudioBank.trackKeyFor switches between Misantropic, ClosedAI, and Boss tracks"
+      (fun () ->
+        Expect.equal
+          (AudioBank.trackKeyFor(Misantropic, false))
+          AudioBank.MisantropicMusicKey
+          "Misantropic stage track"
+
+        Expect.equal
+          (AudioBank.trackKeyFor(ClosedAI, false))
+          AudioBank.ClosedAiMusicKey
+          "ClosedAI stage track"
+
+        Expect.equal
+          (AudioBank.trackKeyFor(Misantropic, true))
+          AudioBank.BossMusicKey
+          "Boss track overrides Misantropic"
+
+        Expect.equal
+          (AudioBank.trackKeyFor(ClosedAI, true))
+          AudioBank.BossMusicKey
+          "Boss track overrides ClosedAI")
   ]

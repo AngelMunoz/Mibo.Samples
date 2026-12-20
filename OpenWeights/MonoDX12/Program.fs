@@ -22,6 +22,65 @@ let main _ =
       |> GameConfig.withTitle "OpenWeights (MonoGame)"
       |> GameConfig.withTargetFPS 60
 
+    let soundBank = [
+      AdaptiveMonoGameProgram.Sound(
+        "ow_shoot",
+        Pipeline "openweights/audio/ow_shoot"
+      )
+      AdaptiveMonoGameProgram.Sound(
+        "ow_kill",
+        Pipeline "openweights/audio/ow_kill"
+      )
+      AdaptiveMonoGameProgram.Sound(
+        "ow_shard",
+        Pipeline "openweights/audio/ow_shard"
+      )
+      AdaptiveMonoGameProgram.Sound(
+        "ow_upgrade",
+        Pipeline "openweights/audio/ow_upgrade"
+      )
+      AdaptiveMonoGameProgram.Sound(
+        "ow_skill",
+        Pipeline "openweights/audio/ow_skill"
+      )
+      AdaptiveMonoGameProgram.Sound(
+        "ow_hazard",
+        Pipeline "openweights/audio/ow_hazard"
+      )
+      AdaptiveMonoGameProgram.Sound(
+        "ow_boss",
+        Pipeline "openweights/audio/ow_boss"
+      )
+      AdaptiveMonoGameProgram.Sound(
+        "ow_reboot",
+        Pipeline "openweights/audio/ow_reboot"
+      )
+      AdaptiveMonoGameProgram.Sound(
+        "ow_clear",
+        Pipeline "openweights/audio/ow_clear"
+      )
+      AdaptiveMonoGameProgram.Sound(
+        "ow_prestige",
+        Pipeline "openweights/audio/ow_prestige"
+      )
+      AdaptiveMonoGameProgram.Music(
+        "ow_ambient",
+        Pipeline "openweights/audio/ow_ambient"
+      )
+      AdaptiveMonoGameProgram.Music(
+        "ow_music_misantropic",
+        Pipeline "openweights/audio/ow_music_misantropic"
+      )
+      AdaptiveMonoGameProgram.Music(
+        "ow_music_closedai",
+        Pipeline "openweights/audio/ow_music_closedai"
+      )
+      AdaptiveMonoGameProgram.Music(
+        "ow_music_boss",
+        Pipeline "openweights/audio/ow_music_boss"
+      )
+    ]
+
     let program =
       Application.program
         ignore
@@ -35,6 +94,7 @@ let main _ =
       |> AdaptiveProgram.withAgent
 #endif
       |> AdaptiveMonoGameProgram.ofProgram
+      |> AdaptiveMonoGameProgram.withBank soundBank
       |> AdaptiveMonoGameProgram.withConfig(fun (game, _) ->
         game.Content.RootDirectory <- "Content")
 
