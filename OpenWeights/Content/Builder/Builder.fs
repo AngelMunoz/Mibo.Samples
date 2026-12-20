@@ -10,6 +10,32 @@ let hudFontProcessor() =
   processor.TextureFormat <- TextureProcessorOutputFormat.Compressed
   processor
 
+let spriteProcessor() =
+  let processor = TextureProcessor()
+  processor.PremultiplyAlpha <- true
+  processor.ColorKeyEnabled <- false
+  processor.GenerateMipmaps <- false
+  processor
+
+let spriteAssets: string[] = [|
+  "openweights/characters/fsharp"
+  "openweights/characters/csharp"
+  "openweights/characters/gsharp"
+  "openweights/characters/mew"
+  "openweights/characters/oly"
+  "openweights/enemies/closedai_chaser"
+  "openweights/enemies/closedai_shield"
+  "openweights/enemies/boss_quip"
+  "openweights/enemies/boss_ruminate"
+  "openweights/enemies/boss_closedai"
+  "openweights/enemies/misantropic_chaser"
+  "openweights/enemies/misantropic_shield"
+  "openweights/enemies/boss_couplet"
+  "openweights/enemies/boss_ballad"
+  "openweights/enemies/boss_symphony"
+  "openweights/enemies/boss_misantropic"
+|]
+
 type Builder() =
   inherit ContentBuilder()
 
@@ -23,6 +49,12 @@ type Builder() =
       hudFontProcessor()
     )
 
-    // New OpenWeights textures, spritesheets, and audio under assets/openweights/
-    // will be registered here as each milestone's visual assets land.
+    for assetPath in spriteAssets do
+      content.Include(
+        $"{assetPath}.png",
+        assetPath,
+        TextureImporter(),
+        spriteProcessor()
+      )
+
     content :> IContentCollection
