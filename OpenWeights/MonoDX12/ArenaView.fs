@@ -412,6 +412,116 @@ module ArenaView =
           )
         | _ -> ()
 
+  let drawHazards(frame: Frame.RenderFrame, buffer: RenderBuffer2D) : unit =
+    for hz in frame.Hazards do
+      let center =
+        IsoMath.worldToScreen(hz.Pos, frame.CameraPos, viewportCenter)
+
+      let struct (r, g, b) = Debuffs.rgbOf hz.Kind
+      let rx = hz.Radius * hw * 0.92f
+      let ry = hz.Radius * hh * 0.92f
+
+      if hz.IsActive then
+        let pulse = 0.72f + 0.28f * MathF.Sin(frame.Elapsed * 10f)
+        let alpha = byte(Math.Clamp(82f * pulse, 28f, 110f))
+
+        buffer
+          .fillEllipse(
+            int center.X,
+            int center.Y,
+            rx,
+            ry,
+            { R = r; G = g; B = b; A = alpha },
+            layer = Layers.GroundMarker
+          )
+          .drop()
+
+        drawDiamondOutline(
+          {
+            Center = center
+            Scale = hz.Radius * 0.9f
+            Color = { R = r; G = g; B = b; A = 215uy }
+            Layer = Layers.GroundMarker
+          },
+          buffer
+        )
+      else
+        let fillAlpha = byte(Math.Clamp(22f + hz.Progress * 46f, 18f, 72f))
+
+        buffer
+          .fillEllipse(
+            int center.X,
+            int center.Y,
+            rx * hz.Progress,
+            ry * hz.Progress,
+            { R = r; G = g; B = b; A = fillAlpha },
+            layer = Layers.GroundMarker
+          )
+          .drop()
+
+        drawDiamondOutline(
+          {
+            Center = center
+            Scale = hz.Radius * 0.9f
+            Color = { R = r; G = g; B = b; A = 165uy }
+            Layer = Layers.GroundMarker
+          },
+          buffer
+        )
+
+  let drawParticles(frame: Frame.RenderFrame, buffer: RenderBuffer2D) : unit =
+    for p in frame.Particles do
+      let ground = IsoMath.worldToScreen(p.Pos, frame.CameraPos, viewportCenter)
+      let struct (r, g, b) = p.Rgb
+      let alpha = byte(Math.Clamp(p.LifeRatio * 255f, 0f, 255f))
+      let sz = max 1.5f (p.SizePx * p.LifeRatio)
+
+      buffer
+        .fillEllipse(
+          int ground.X,
+          int(ground.Y - p.HeightPx),
+          sz,
+          sz,
+          { R = r; G = g; B = b; A = alpha },
+          layer = Layers.Projectiles
+        )
+        .drop()
+
+  let drawFloatingTexts
+    (frame: Frame.RenderFrame, font: SpriteFont, buffer: RenderBuffer2D)
+    : unit =
+    for t in frame.FloatingTexts do
+      let ground = IsoMath.worldToScreen(t.Pos, frame.CameraPos, viewportCenter)
+      let struct (r, g, b) = t.Rgb
+      let alpha = byte(Math.Clamp(t.LifeRatio * 255f, 0f, 255f))
+
+      let pos =
+        Vector2(MathF.Round(ground.X - 28f), MathF.Round(ground.Y - t.HeightPx))
+
+      buffer
+        .text(
+          font,
+          t.Text,
+          Vector2(pos.X + 1f, pos.Y + 1f),
+          0.95f,
+          tint = {
+            R = 8uy
+            G = 10uy
+            B = 18uy
+            A = alpha
+          },
+          layer = Layers.Labels
+        )
+        .text(
+          font,
+          t.Text,
+          pos,
+          0.95f,
+          tint = { R = r; G = g; B = b; A = alpha },
+          layer = Layers.Labels
+        )
+        .drop()
+
   let drawMoveTarget(frame: Frame.RenderFrame, buffer: RenderBuffer2D) : unit =
     match frame.MoveTarget with
     | ValueNone -> ()
@@ -732,6 +842,15 @@ module ArenaView =
   let drawHud
     (frame: Frame.RenderFrame, font: SpriteFont, buffer: RenderBuffer2D)
     : unit =
+    let progressText =
+      if frame.BossAlive then
+        "BOSS ACTIVE"
+      elif frame.StageCleared then
+        "STAGE CLEAR"
+      else
+        let shown = min frame.KillsInStage frame.Stage.KillsToBreakthrough
+        $"Clears: {shown}/{frame.Stage.KillsToBreakthrough}"
+
     buffer
       .fillRect(
         0f,
@@ -751,7 +870,7 @@ module ArenaView =
       )
       .text(
         font,
-        $"Tokens: {int frame.Tokens} | DPS: {float frame.TotalDps:F1}/s | Swarm: {frame.Enemies.Length} | Clears: {frame.KillsInStage}/{frame.Stage.KillsToBreakthrough} | Reboots: {frame.RebootCount}",
+        $"Tokens: {int frame.Tokens} | DPS: {float frame.TotalDps:F1}/s | Swarm: {frame.Enemies.Length} | {progressText} | Reboots: {frame.RebootCount}",
         Vector2(20f, 36f),
         0.95f,
         tint = Mibo.Color.rgb 235uy 240uy 248uy,
@@ -838,29 +957,29 @@ module ArenaView =
 
     if frame.BossAlive then
       let bx = 420f
-      let by = 78f
+      let by = 82f
       let bw = 440f
 
       buffer
         .fillRect(
           bx - 8f,
-          by - 20f,
+          by - 22f,
           bw + 16f,
-          40f,
+          44f,
           Mibo.Color.rgb 32uy 16uy 24uy,
           layer = Layers.UiPanel
         )
         .text(
           font,
           $"BOSS: {frame.Stage.CompanyName} - {frame.Stage.BlockerName} ({int(ceil(float frame.BossHp))}/{int(ceil(float frame.BossMaxHp))})",
-          Vector2(bx, by - 16f),
-          0.9f,
+          Vector2(bx, by - 18f),
+          0.85f,
           tint = Mibo.Color.rgb 255uy 220uy 220uy,
           layer = Layers.Labels
         )
         .fillRect(
           bx,
-          by + 2f,
+          by + 4f,
           bw,
           10f,
           Mibo.Color.rgb 52uy 24uy 34uy,
@@ -868,7 +987,7 @@ module ArenaView =
         )
         .fillRect(
           bx,
-          by + 2f,
+          by + 4f,
           bw * frame.BossHpRatio,
           10f,
           Mibo.Color.rgb 240uy 68uy 96uy,
@@ -914,7 +1033,29 @@ module ArenaView =
         )
         .drop()
 
-    let trayTop = 602f
+    match frame.ActiveDebuffName with
+    | ValueSome name ->
+      buffer
+        .fillRect(
+          20f,
+          76f,
+          280f,
+          28f,
+          Mibo.Color.rgb 142uy 34uy 56uy,
+          layer = Layers.UiPanel
+        )
+        .text(
+          font,
+          $"DEBUFF: {name}",
+          Vector2(30f, 83f),
+          0.9f,
+          tint = Mibo.Color.rgb 255uy 236uy 210uy,
+          layer = Layers.Labels
+        )
+        .drop()
+    | ValueNone -> ()
+
+    let trayTop = UpgradeTray.TopY
 
     buffer
       .fillRect(
@@ -929,10 +1070,7 @@ module ArenaView =
 
     frame.UpgradeCards
     |> Array.iteri(fun idx card ->
-      let col = idx % 4
-      let row = idx / 4
-      let cx = 20f + float32 col * 312f
-      let cy = trayTop + float32 row * 78f
+      let struct (cx, cy, cw, ch) = UpgradeTray.cardBounds idx
 
       let bg =
         if card.IsMaxed then Mibo.Color.rgb 36uy 56uy 48uy
@@ -949,12 +1087,12 @@ module ArenaView =
         if card.IsMaxed then "MAX" else $"{int card.NextCost} tok"
 
       buffer
-        .fillRect(cx, cy, 300f, 70f, bg, layer = Layers.UiPanel)
+        .fillRect(cx, cy, cw, ch, bg, layer = Layers.UiPanel)
         .rectOutline(
           cx,
           cy,
-          300f,
-          70f,
+          cw,
+          ch,
           border,
           thickness = 1.5f,
           layer = Layers.UiPanel
@@ -963,7 +1101,7 @@ module ArenaView =
           font,
           $"[{card.Def.Hotkey}] {card.Def.Name} (Lv.{int card.Level})",
           Vector2(MathF.Round(cx + 10f), MathF.Round(cy + 8f)),
-          0.95f,
+          0.85f,
           tint = Mibo.Color.rgb 245uy 248uy 255uy,
           layer = Layers.Labels
         )
@@ -971,7 +1109,7 @@ module ArenaView =
           font,
           card.Def.Subtitle,
           Vector2(MathF.Round(cx + 10f), MathF.Round(cy + 29f)),
-          0.8f,
+          0.72f,
           tint = Mibo.Color.rgb 184uy 196uy 218uy,
           layer = Layers.Labels
         )
@@ -1026,6 +1164,7 @@ module ArenaView =
 
     drawFloor(frame, buffer)
     drawArenaOverlays(frame, buffer)
+    drawHazards(frame, buffer)
     drawMoveTarget(frame, buffer)
     drawTokenShards(frame, buffer)
 
@@ -1054,4 +1193,6 @@ module ArenaView =
       )
 
     drawProjectilesAndBeams(frame, buffer)
+    drawParticles(frame, buffer)
+    drawFloatingTexts(frame, font, buffer)
     drawHud(frame, font, buffer)

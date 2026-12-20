@@ -182,3 +182,67 @@ type SwarmEvent =
 
 [<Struct>]
 type StaminaEvent = | StaminaExhausted
+
+[<Struct>]
+type DebuffKind =
+  | FreeTierCap
+  | EndlessThinkingLoop
+  | WeeklyQuotaDepleted
+  | PoliteRefusalZone
+  | ContextCompaction
+  | MaxEffortOverclock
+  | MoralLectureAura
+  | RegulatoryCaptureField
+
+[<Struct>]
+type HazardZoneView = {
+  Kind: DebuffKind
+  Pos: Vector2
+  Radius: float32
+  Progress: float32
+  IsActive: bool
+  SlowsParty: bool
+}
+
+[<Struct>]
+type ParticleView = {
+  Pos: Vector2
+  HeightPx: float32
+  SizePx: float32
+  LifeRatio: float32
+  Rgb: struct (byte * byte * byte)
+}
+
+[<Struct>]
+type FloatingTextView = {
+  Pos: Vector2
+  HeightPx: float32
+  Text: string
+  LifeRatio: float32
+  Rgb: struct (byte * byte * byte)
+}
+
+[<Struct>]
+type DebuffEvent = HazardActivated of pos: Vector2 * kind: DebuffKind
+
+module UpgradeTray =
+  [<Literal>]
+  val TopY: float32 = 602f
+
+  [<Literal>]
+  val CardW: float32 = 300f
+
+  [<Literal>]
+  val CardH: float32 = 70f
+
+  [<Literal>]
+  val ColStride: float32 = 312f
+
+  [<Literal>]
+  val RowStride: float32 = 78f
+
+  [<Literal>]
+  val LeftMargin: float32 = 20f
+
+  val cardBounds: index: int -> struct (float32 * float32 * float32 * float32)
+  val tryHitCardIndex: screenPos: Vector2 -> cardCount: int -> int voption

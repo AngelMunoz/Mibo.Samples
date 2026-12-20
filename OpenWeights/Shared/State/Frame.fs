@@ -39,6 +39,10 @@ module Frame =
     Projectiles: ProjectileView[]
     Beams: BeamArcView[]
     TokenShards: TokenShardView[]
+    Hazards: HazardZoneView[]
+    ActiveDebuffName: string voption
+    Particles: ParticleView[]
+    FloatingTexts: FloatingTextView[]
     ActiveHeroes: LanguageDef[]
     UpgradeCards: UpgradeCardSnapshot[]
     StatusBanner: string
@@ -83,6 +87,10 @@ module Frame =
         Projectiles = AVal.getValue state.Projectiles.ProjectilesSnapshot
         Beams = AVal.getValue state.Projectiles.BeamsSnapshot
         TokenShards = AVal.getValue state.Swarms.ShardsSnapshot
+        Hazards = AVal.getValue state.Debuffs.HazardsSnapshot
+        ActiveDebuffName = AVal.getValue state.Debuffs.ActiveDebuffName
+        Particles = AVal.getValue state.Effects.ParticlesSnapshot
+        FloatingTexts = AVal.getValue state.Effects.TextsSnapshot
         ActiveHeroes = AVal.getValue p.ActiveHeroes
         UpgradeCards = AVal.getValue p.UpgradeCards
         StatusBanner = AVal.getValue state.StatusBanner

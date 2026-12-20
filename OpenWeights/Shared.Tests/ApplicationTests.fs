@@ -204,4 +204,145 @@ let tests =
           stage2.Stage.BlockerName
           "Ruminate-o3"
           "advanced to Stage 2 (Ruminate-o3)")
+
+    testCase
+      "boss debuff telegraphs then activates with stamina drain and slow"
+      (fun () ->
+        let model = Debuffs.init()
+        let stage = Catalog.stageAt 1<StageIdx> // Ruminate-o3 (Endless Thinking Loop, slows)
+        let arenaSize = Vector2(14f, 14f)
+        let partyPos = Vector2(7f, 7f)
+
+        let mutable sawActive = false
+        let mutable sawDrain = false
+        let mutable sawSlow = false
+
+        for _ in 1..100 do
+          let _evs =
+            Debuffs.tick(
+              {
+                Dt = 0.05f
+                PartyPos = partyPos
+                ArenaSize = arenaSize
+                Stage = stage
+                BossAlive = true
+              },
+              model
+            )
+
+          let hazards = AVal.getValue model.HazardsSnapshot
+
+          if hazards |> Array.exists(fun h -> h.IsActive) then
+            sawActive <- true
+
+          if AVal.getValue model.DrainPerSec > 0.0<Stamina / Seconds> then
+            sawDrain <- true
+
+          if AVal.getValue model.MoveSpeedMultiplier < 1.0f then
+            sawSlow <- true
+
+        Expect.isTrue sawActive "telegraphed hazard should become active"
+        Expect.isTrue sawDrain "active hazard drains stamina"
+        Expect.isTrue sawSlow "Ruminate-o3 thinking loop slows party")
+
+    testCase "Stage 7 Hypocrite Singularity spawns dual hazard zones" (fun () ->
+      let model = Debuffs.init()
+      let stage = Catalog.stageAt 6<StageIdx>
+
+      let mutable maxZones = 0
+
+      for _ in 1..50 do
+        Debuffs.tick(
+          {
+            Dt = 0.05f
+            PartyPos = Vector2(7f, 7f)
+            ArenaSize = Vector2(14f, 14f)
+            Stage = stage
+            BossAlive = true
+          },
+          model
+        )
+        |> ignore
+
+        let count = (AVal.getValue model.HazardsSnapshot).Length
+
+        if count > maxZones then
+          maxZones <- count
+
+      Expect.isGreaterThanOrEqual
+        maxZones
+        2
+        "final boss casts dual hazard zones")
+
+    testCase
+      "Effects spawn sparks and floating text, then expire cleanly"
+      (fun () ->
+        let model = Effects.init()
+
+        Effects.spawnBurst(
+          {
+            Pos = Vector2(5f, 5f)
+            Count = 6
+            Rgb = struct (255uy, 200uy, 80uy)
+            Speed = 2.0f
+            SizePx = 4.0f
+          },
+          model
+        )
+
+        Effects.spawnText(
+          {
+            Pos = Vector2(5f, 5f)
+            Text = "+12 tok"
+            Rgb = struct (255uy, 232uy, 118uy)
+            StartHeightPx = 40f
+          },
+          model
+        )
+
+        Effects.tick(0.05f, model)
+
+        Expect.equal
+          (AVal.getValue model.ParticlesSnapshot).Length
+          6
+          "6 live particles"
+
+        Expect.equal
+          (AVal.getValue model.TextsSnapshot).Length
+          1
+          "1 live floating text"
+
+        for _ in 1..25 do
+          Effects.tick(0.05f, model)
+
+        Expect.equal
+          (AVal.getValue model.ParticlesSnapshot).Length
+          0
+          "particles expired"
+
+        Expect.equal
+          (AVal.getValue model.TextsSnapshot).Length
+          0
+          "floating text expired")
+
+    testCase
+      "clicking upgrade card bounds purchases the matching upgrade"
+      (fun () ->
+        let cfg = {
+          WorldConfig.defaults with
+              StartingTokens = 100.0<Tokens>
+        }
+
+        let state, runner = mkRunner cfg
+        let _ = runner.Step(TimeSpan.FromSeconds 0.016)
+        let struct (cx, cy, cw, ch) = UpgradeTray.cardBounds 0
+        let clickPos = Vector2(cx + cw * 0.5f, cy + ch * 0.5f)
+        let mutable handled = false
+
+        runner.Post(fun () ->
+          handled <- Application.tryBuyUpgradeAtScreenPos(clickPos, state))
+
+        let after = runner.Step(TimeSpan.FromSeconds 0.016)
+        Expect.isTrue handled "click hit card 0"
+        Expect.equal (int after.UpgradeCards[0].Level) 1 "let inline upgraded")
   ]

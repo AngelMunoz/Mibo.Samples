@@ -182,3 +182,90 @@ type SwarmEvent =
 
 [<Struct>]
 type StaminaEvent = | StaminaExhausted
+
+[<Struct>]
+type DebuffKind =
+  | FreeTierCap
+  | EndlessThinkingLoop
+  | WeeklyQuotaDepleted
+  | PoliteRefusalZone
+  | ContextCompaction
+  | MaxEffortOverclock
+  | MoralLectureAura
+  | RegulatoryCaptureField
+
+[<Struct>]
+type HazardZoneView = {
+  Kind: DebuffKind
+  Pos: Vector2
+  Radius: float32
+  Progress: float32
+  IsActive: bool
+  SlowsParty: bool
+}
+
+[<Struct>]
+type ParticleView = {
+  Pos: Vector2
+  HeightPx: float32
+  SizePx: float32
+  LifeRatio: float32
+  Rgb: struct (byte * byte * byte)
+}
+
+[<Struct>]
+type FloatingTextView = {
+  Pos: Vector2
+  HeightPx: float32
+  Text: string
+  LifeRatio: float32
+  Rgb: struct (byte * byte * byte)
+}
+
+[<Struct>]
+type DebuffEvent = HazardActivated of pos: Vector2 * kind: DebuffKind
+
+module UpgradeTray =
+  [<Literal>]
+  let TopY = 602f
+
+  [<Literal>]
+  let CardW = 300f
+
+  [<Literal>]
+  let CardH = 70f
+
+  [<Literal>]
+  let ColStride = 312f
+
+  [<Literal>]
+  let RowStride = 78f
+
+  [<Literal>]
+  let LeftMargin = 20f
+
+  let cardBounds(index: int) : struct (float32 * float32 * float32 * float32) =
+    let col = index % 4
+    let row = index / 4
+    let cx = LeftMargin + float32 col * ColStride
+    let cy = TopY + float32 row * RowStride
+    struct (cx, cy, CardW, CardH)
+
+  let tryHitCardIndex (screenPos: Vector2) (cardCount: int) : int voption =
+    let mutable found = ValueNone
+    let mutable idx = 0
+
+    while found.IsNone && idx < cardCount do
+      let struct (x, y, w, h) = cardBounds idx
+
+      if
+        screenPos.X >= x
+        && screenPos.X <= x + w
+        && screenPos.Y >= y
+        && screenPos.Y <= y + h
+      then
+        found <- ValueSome idx
+
+      idx <- idx + 1
+
+    found
