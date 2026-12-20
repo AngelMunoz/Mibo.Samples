@@ -80,57 +80,71 @@ module StageLayout =
       |> List.toArray
     | false, _ -> [||]
 
+  let inline extractLayers
+    (layers: DocFlow.BuiltLayer<StageTile>[])
+    : Result<
+        struct (DocFlow.BuiltLayer<StageTile> * DocFlow.BuiltLayer<StageTile>),
+        StageLoadError
+       >
+    =
+    match findLayer("backdrop", layers), findLayer("arena", layers) with
+    | Ok backdrop, Ok arena -> Ok(struct (backdrop, arena))
+    | Error err, _
+    | _, Error err -> Error err
+
+  let inline toArenaLayout
+    (
+      stageTitle: string,
+      struct (backdrop: DocFlow.BuiltLayer<StageTile>,
+              arena: DocFlow.BuiltLayer<StageTile>)
+    ) : ArenaLayout =
+    let fallbackCenter =
+      struct (backdrop.Grid.Width / 2, backdrop.Grid.Height / 2)
+
+    let heroAnchor = anchorFromLandmark("hero_pad", fallbackCenter, arena)
+
+    let bossAnchor =
+      anchorFromLandmark(
+        "boss_gate",
+        struct (backdrop.Grid.Width - 3, backdrop.Grid.Height / 2),
+        arena
+      )
+
+    {
+      StageTitle = stageTitle
+      Width = backdrop.Grid.Width
+      Height = backdrop.Grid.Height
+      Backdrop = backdrop.Grid
+      Arena = arena.Grid
+      HeroAnchorCell = heroAnchor
+      BossAnchorCell = bossAnchor
+      SpawnGateCells = centersFromLandmark("edge_gate", arena)
+      ObstacleCells = centersFromLandmark("pillar", arena)
+    }
+
   let buildFromKdl
     (stageTitle: string, kdlSource: string)
     : Result<ArenaLayout, StageLoadError> =
     DocFlow.buildLayers(surface, kdlSource)
     |> Result.mapError(fun detail -> MarkupFailed(stageTitle, detail))
-    |> Result.bind(fun layers ->
-      findLayer("backdrop", layers)
-      |> Result.bind(fun backdrop ->
-        findLayer("arena", layers)
-        |> Result.map(fun arena ->
-          let fallbackCenter =
-            struct (backdrop.Grid.Width / 2, backdrop.Grid.Height / 2)
-
-          let heroAnchor =
-            anchorFromLandmark("hero_pad", fallbackCenter, arena)
-
-          let bossAnchor =
-            anchorFromLandmark(
-              "boss_gate",
-              struct (backdrop.Grid.Width - 3, backdrop.Grid.Height / 2),
-              arena
-            )
-
-          let spawnGates = centersFromLandmark("edge_gate", arena)
-          let obstacles = centersFromLandmark("pillar", arena)
-
-          {
-            StageTitle = stageTitle
-            Width = backdrop.Grid.Width
-            Height = backdrop.Grid.Height
-            Backdrop = backdrop.Grid
-            Arena = arena.Grid
-            HeroAnchorCell = heroAnchor
-            BossAnchorCell = bossAnchor
-            SpawnGateCells = spawnGates
-            ObstacleCells = obstacles
-          })))
+    |> Result.bind extractLayers
+    |> Result.map(fun pair -> toArenaLayout(stageTitle, pair))
 
   let readEmbeddedKdl(resourceSuffix: string) : Result<string, StageLoadError> =
     let asm = Assembly.GetExecutingAssembly()
 
     asm.GetManifestResourceNames()
     |> Array.tryFind(fun name -> name.EndsWith(resourceSuffix))
-    |> Option.map(fun fullName ->
-      match asm.GetManifestResourceStream fullName with
-      | null -> Error(ResourceMissing fullName)
-      | stream ->
+    |> Option.bind(fun fullName ->
+      asm.GetManifestResourceStream fullName
+      |> Option.ofObj
+      |> Option.map(fun stream ->
         use s = stream
         use reader = new StreamReader(s)
-        Ok(reader.ReadToEnd()))
-    |> Option.defaultWith(fun () -> Error(ResourceMissing resourceSuffix))
+        reader.ReadToEnd()))
+    |> function
+      | Some src -> Ok src
+      | None -> Error(ResourceMissing resourceSuffix)
 
   let loadStage(stage: StageDef) : Result<ArenaLayout, StageLoadError> =
     readEmbeddedKdl stage.ResourceName

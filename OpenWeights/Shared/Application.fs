@@ -48,8 +48,6 @@ module Application =
 
         Swarms.resetToStage(stage, data.TotalKills, state.Swarms)
         Stamina.restoreRebootCount(data.RebootCount, state.Stamina)
-        let maxStam = AVal.getValue state.Projections.MaxStamina
-        Stamina.restoreFull(maxStam, state.Stamina)
         Projectiles.clear state.Projectiles
         Debuffs.clear state.Debuffs
         Effects.clear state.Effects
@@ -58,6 +56,13 @@ module Application =
 
         state.StatusBanner.Set
           $"Loaded {stage.Title} ({int data.Tokens} tok, {data.OpenWeightShards} Shards).")
+      |> ignore
+
+      // Read MaxStamina after the restore transaction commits so shard & upgrade
+      // bonuses are reflected immediately.
+      Transaction.run(fun () ->
+        let maxStam = AVal.getValue state.Projections.MaxStamina
+        Stamina.restoreFull(maxStam, state.Stamina))
       |> ignore)
 
   let saveGame(state: State) : Result<unit, SaveError> =
@@ -99,6 +104,33 @@ module Application =
 
         Error(CorruptField("stageIndex", $"%A{stageErr}"))
 
+  let resetProgress(state: State) : Result<unit, StageLoadError> =
+    let fresh: SaveData = {
+      SchemaVersion = Persistence.SchemaVersion
+      Tokens = 0.0<Tokens>
+      TotalTokensEarned = 0.0<Tokens>
+      StageIndex = 0<StageIdx>
+      TotalKills = 0
+      RebootCount = 0
+      OpenRsiCount = 0
+      OpenWeightShards = 0
+      UpgradeLevels = [||]
+      UnlockedLanguages = [| FSharp |]
+    }
+
+    Persistence.deleteFile state.SavePath
+
+    applySaveData(fresh, state)
+    |> Result.map(fun () ->
+      Transaction.run(fun () ->
+        Skills.clear state.Skills
+        Automation.setPolicy(ManualOnly, state.Automation)
+        Automation.setTab(GlobalTab, state.Automation)
+        state.Automation.AutoAdvance.Set false
+
+        state.StatusBanner.Set "Progress wiped! Fresh start on Stage 1.")
+      |> ignore)
+
   let triggerPrestige(state: State) : Result<int, StageLoadError> =
     let stageIdx = AVal.getValue state.Swarms.StageIndex
     let cleared = AVal.getValue state.Swarms.StageCleared
@@ -127,9 +159,10 @@ module Application =
           Effects.clear state.Effects
           state.Arena.Set layout
           PartyMovement.resetForLayout(layout, state.Movement)
-          let maxStam = AVal.getValue state.Projections.MaxStamina
-          Stamina.restoreFull(maxStam, state.Stamina)
-          let totalShards = AVal.getValue state.Prestige.OpenWeightShards
+
+          let totalShards =
+            AVal.getValue state.Prestige.OpenWeightShards + gained
+
           let elapsed = AVal.getValue state.Elapsed
           AudioBank.play(PrestigeRsiCue, elapsed, state.Audio)
 
@@ -145,6 +178,12 @@ module Application =
 
           state.StatusBanner.Set
             $"OPEN RSI PRESTIGE! +{gained} Shards ({totalShards} total, +{totalShards * 50}%% DPS).")
+        |> ignore
+
+        // Read MaxStamina after the prestige transaction commits.
+        Transaction.run(fun () ->
+          let maxStam = AVal.getValue state.Projections.MaxStamina
+          Stamina.restoreFull(maxStam, state.Stamina))
         |> ignore
 
         Persistence.saveToFile(state.SavePath, captureSaveData state) |> ignore
@@ -164,14 +203,15 @@ module Application =
 
   let handleSwarmEvents(state: State, events: SwarmEvent list) : unit =
     let elapsed = AVal.getValue state.Elapsed
+    let tokenMult = AVal.getValue state.Projections.TokenMultiplier
+    let mutable killsDelta = 0
+    let mutable tokensDelta = 0.0<Tokens>
+    let mutable playedShardCue = false
 
     for ev in events do
       match ev with
       | EnemyKilled(pos, reward, isBoss) ->
-        let kills = AVal.getValue state.Swarms.KillsInStage + 1
-        let total = AVal.getValue state.Swarms.TotalKills + 1
-        state.Swarms.KillsInStage.Set kills
-        state.Swarms.TotalKills.Set total
+        killsDelta <- killsDelta + 1
         Swarms.spawnShard(pos, reward, state.Swarms)
 
         AudioBank.play(
@@ -227,21 +267,23 @@ module Application =
           $"BOSS: {stage.CompanyName} - {stage.BlockerName} entered the arena!"
       | StageCleared _ -> ()
       | ShardCollected amount ->
-        let mult = AVal.getValue state.Projections.TokenMultiplier
-        Economy.earnTokens(amount * mult, state.Economy)
-        AudioBank.play(ShardPickupCue, elapsed, state.Audio)
-        let partyPos = AVal.getValue state.Movement.Position
+        tokensDelta <- tokensDelta + amount * tokenMult
 
-        Effects.spawnBurst(
-          {
-            Pos = partyPos
-            Count = 5
-            Rgb = struct (255uy, 224uy, 96uy)
-            Speed = 2.0f
-            SizePx = 3.5f
-          },
-          state.Effects
-        )
+        if not playedShardCue then
+          playedShardCue <- true
+          AudioBank.play(ShardPickupCue, elapsed, state.Audio)
+          let partyPos = AVal.getValue state.Movement.Position
+
+          Effects.spawnBurst(
+            {
+              Pos = partyPos
+              Count = 5
+              Rgb = struct (255uy, 224uy, 96uy)
+              Speed = 2.0f
+              SizePx = 3.5f
+            },
+            state.Effects
+          )
       | StageAdvanced newIdx ->
         let nextStage = Catalog.stageAt newIdx
 
@@ -260,6 +302,17 @@ module Application =
         | Error err ->
           state.StatusBanner.Set
             $"Stage load error for {nextStage.Title}: %A{err}"
+
+    // Apply accumulated deltas once per batch because cval.Set buffers writes
+    // inside Transaction.run (repeated getValue+Set would overwrite prior writes).
+    if killsDelta > 0 then
+      let kills = AVal.getValue state.Swarms.KillsInStage + killsDelta
+      let total = AVal.getValue state.Swarms.TotalKills + killsDelta
+      state.Swarms.KillsInStage.Set kills
+      state.Swarms.TotalKills.Set total
+
+    if tokensDelta > 0.0<Tokens> then
+      Economy.earnTokens(tokensDelta, state.Economy)
 
   let handleDebuffEvents(state: State, events: DebuffEvent list) : unit =
     let elapsed = AVal.getValue state.Elapsed
@@ -509,6 +562,107 @@ module Application =
           true
         | ValueNone -> false
 
+  let castSkill(id: SkillId, state: State) : bool =
+    let origin = AVal.getValue state.Movement.Position
+    let heroes = AVal.getValue state.Projections.ActiveHeroes
+    let totalDps = AVal.getValue state.Projections.TotalDps
+    let stage = AVal.getValue state.Projections.CurrentStage
+    let maxStam = AVal.getValue state.Projections.MaxStamina
+    let elapsed = AVal.getValue state.Elapsed
+    let mutable castOk = false
+
+    Transaction.run(fun () ->
+      match Skills.tryCast(id, origin, heroes, state.Skills) with
+      | ValueNone -> ()
+      | ValueSome effect ->
+        castOk <- true
+        state.Swarms.AttackPulse.Set 1f
+        AudioBank.play(StageClearedCue, elapsed, state.Audio)
+
+        match effect with
+        | PurgeHazardsAndHeal(fraction, pos) ->
+          Debuffs.clear state.Debuffs
+          let cur = AVal.getValue state.Stamina.Current
+          state.Stamina.Current.Set(min maxStam (cur + maxStam * fraction))
+
+          Effects.spawnBurst(
+            {
+              Pos = pos
+              Count = 16
+              Rgb = struct (88uy, 245uy, 186uy)
+              Speed = 4.6f
+              SizePx = 6.0f
+            },
+            state.Effects
+          )
+
+          Effects.spawnText(
+            {
+              Pos = pos
+              Text = "GC.COLLECT()!"
+              Rgb = struct (88uy, 245uy, 186uy)
+              StartHeightPx = 92f
+            },
+            state.Effects
+          )
+
+          state.StatusBanner.Set
+            "GC.Collect() purged all ground hazards & restored 40% Stamina!"
+        | BurstAreaDamage(pos, radius, dpsMult, rgb, banner) ->
+          let burstDmg = totalDps * (dpsMult * 1.0<Seconds>)
+          let radiusSq = radius * radius
+          let query = Swarms.query state.Swarms
+          let count = query.EnemyCount()
+          let hitEvents = ResizeArray<SwarmEvent>()
+
+          for i in 0 .. count - 1 do
+            if query.EnemyAliveAt i then
+              let ePos = query.EnemyPosAt i
+
+              if Vector2.DistanceSquared(pos, ePos) <= radiusSq then
+                match
+                  Swarms.applyDamageAt(
+                    {
+                      EnemyIndex = i
+                      Damage = burstDmg
+                      Stage = stage
+                    },
+                    state.Swarms
+                  )
+                with
+                | ValueSome ev -> hitEvents.Add ev
+                | ValueNone -> ()
+
+          if hitEvents.Count > 0 then
+            Swarms.compactDeadAndPublish state.Swarms
+            handleSwarmEvents(state, Seq.toList hitEvents)
+
+          Effects.spawnBurst(
+            {
+              Pos = pos
+              Count = 16
+              Rgb = rgb
+              Speed = 5.0f
+              SizePx = 6.0f
+            },
+            state.Effects
+          )
+
+          Effects.spawnText(
+            {
+              Pos = pos
+              Text = banner
+              Rgb = rgb
+              StartHeightPx = 94f
+            },
+            state.Effects
+          )
+
+          state.StatusBanner.Set banner)
+    |> ignore
+
+    castOk
+
   let breakthroughStage(state: State) : unit =
     Transaction.run(fun () ->
       let events = Swarms.tryAdvanceStage state.Swarms
@@ -564,6 +718,9 @@ module Application =
         Debuffs.tryFindNearestHazardPos(partyPos, 4.0f, state.Debuffs)
 
       let moveSpeedMult = AVal.getValue state.Debuffs.MoveSpeedMultiplier
+      let stageCleared = AVal.getValue state.Swarms.StageCleared
+      let autoAdvance = AVal.getValue state.Automation.AutoAdvance
+      let fetchAllShards = stageCleared && not autoAdvance
 
       PartyMovement.tick(
         {
@@ -575,6 +732,7 @@ module Application =
           NearestShard = nearestShard
           NearestHazard = nearestHazard
           MoveSpeedMultiplier = moveSpeedMult
+          FetchAllShards = fetchAllShards
         },
         state.Movement
       )
@@ -643,6 +801,7 @@ module Application =
         )
 
       Effects.tick(dt32, state.Effects)
+      Skills.tick(dt32, activeHeroes, state.Skills)
 
       let rawDrain =
         AVal.getValue state.Swarms.ContactDrainRate
@@ -668,8 +827,7 @@ module Application =
     then
       ctx.Intents.post(fun () ->
         Transaction.run(fun () ->
-          handleSwarmEvents(state, swarmEvents)
-          handleSwarmEvents(state, projEvents)
+          handleSwarmEvents(state, swarmEvents @ projEvents)
           handleDebuffEvents(state, debuffEvents)
           handleStaminaEvents(state, staminaEvents))
         |> ignore)

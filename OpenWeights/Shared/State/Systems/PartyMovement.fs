@@ -16,6 +16,7 @@ type MovementTickArgs = {
   NearestShard: Vector2 voption
   NearestHazard: Vector2 voption
   MoveSpeedMultiplier: float32
+  FetchAllShards: bool
 }
 
 type PartyMovementModel
@@ -94,55 +95,60 @@ module PartyMovement =
   let computeAutoWaypoint
     (args: MovementTickArgs, currentPos: Vector2)
     : Vector2 =
-    let center = args.ArenaSize * 0.5f
-    let rx = max 1.5f (args.ArenaSize.X * 0.25f)
-    let ry = max 1.5f (args.ArenaSize.Y * 0.23f)
-    let t = args.Elapsed * 0.62f
+    // When stage is cleared in Auto-Pilot FARM mode, sweep every dropped shard on the map.
+    match args.FetchAllShards, args.NearestShard with
+    | true, ValueSome shard ->
+      IsoMath.clampToArena(shard, args.ArenaSize, ArenaMargin)
+    | _ ->
+      let center = args.ArenaSize * 0.5f
+      let rx = max 1.5f (args.ArenaSize.X * 0.25f)
+      let ry = max 1.5f (args.ArenaSize.Y * 0.23f)
+      let t = args.Elapsed * 0.62f
 
-    let orbit =
-      Vector2(
-        center.X + MathF.Sin t * rx,
-        center.Y + MathF.Sin(t * 2f) * ry * 0.68f
-      )
+      let orbit =
+        Vector2(
+          center.X + MathF.Sin t * rx,
+          center.Y + MathF.Sin(t * 2f) * ry * 0.68f
+        )
 
-    let kiteBias =
-      match args.NearestThreat with
-      | ValueSome threat ->
-        let away = currentPos - threat
-        let dist = away.Length()
+      let kiteBias =
+        args.NearestThreat
+        |> ValueOption.map(fun threat ->
+          let away = currentPos - threat
+          let dist = away.Length()
 
-        if dist > 0.001f && dist < 3.6f then
-          Vector2.Normalize away * ((3.6f - dist) * 0.85f)
-        else
-          Vector2.Zero
-      | ValueNone -> Vector2.Zero
+          if dist > 0.001f && dist < 3.6f then
+            Vector2.Normalize away * ((3.6f - dist) * 0.85f)
+          else
+            Vector2.Zero)
+        |> ValueOption.defaultValue Vector2.Zero
 
-    let shardBias =
-      match args.NearestShard with
-      | ValueSome shard ->
-        let toShard = shard - currentPos
-        let dist = toShard.Length()
+      let shardBias =
+        args.NearestShard
+        |> ValueOption.map(fun shard ->
+          let toShard = shard - currentPos
+          let dist = toShard.Length()
 
-        if dist > 0.05f && dist < 4.5f then
-          Vector2.Normalize toShard * 1.1f
-        else
-          Vector2.Zero
-      | ValueNone -> Vector2.Zero
+          if dist > 0.05f && dist < 4.5f then
+            Vector2.Normalize toShard * 1.1f
+          else
+            Vector2.Zero)
+        |> ValueOption.defaultValue Vector2.Zero
 
-    let hazardBias =
-      match args.NearestHazard with
-      | ValueSome hz ->
-        let away = currentPos - hz
-        let dist = away.Length()
+      let hazardBias =
+        args.NearestHazard
+        |> ValueOption.map(fun hz ->
+          let away = currentPos - hz
+          let dist = away.Length()
 
-        if dist > 0.001f && dist < 3.4f then
-          Vector2.Normalize away * ((3.4f - dist) * 1.45f)
-        else
-          Vector2.Zero
-      | ValueNone -> Vector2.Zero
+          if dist > 0.001f && dist < 3.4f then
+            Vector2.Normalize away * ((3.4f - dist) * 1.45f)
+          else
+            Vector2.Zero)
+        |> ValueOption.defaultValue Vector2.Zero
 
-    let blended = orbit + kiteBias + shardBias + hazardBias
-    IsoMath.clampToArena(blended, args.ArenaSize, ArenaMargin)
+      let blended = orbit + kiteBias + shardBias + hazardBias
+      IsoMath.clampToArena(blended, args.ArenaSize, ArenaMargin)
 
   [<Struct>]
   type StepResult = {
@@ -232,7 +238,14 @@ module PartyMovement =
           match mode with
           | AutoPilot ->
             let waypoint = computeAutoWaypoint(args, pos)
-            let step = stepToward(pos, waypoint, autoStep)
+
+            let sweepStep =
+              if args.FetchAllShards && args.NearestShard.IsSome then
+                moveStep * 0.92f
+              else
+                autoStep
+
+            let step = stepToward(pos, waypoint, sweepStep)
 
             {
               Position = step.Position

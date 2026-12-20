@@ -244,6 +244,97 @@ module Persistence =
 
         Ok(parsed.ToArray())
 
+  [<Struct>]
+  type SaveDraft = {
+    Root: JsonElement
+    Version: int
+    Tokens: float<Tokens>
+    TotalEarned: float<Tokens>
+    StageIndex: int<StageIdx>
+    TotalKills: int
+    RebootCount: int
+    OpenRsiCount: int
+    OpenWeightShards: int
+    UpgradeLevels: (UpgradeId * int<Level>)[]
+    UnlockedLanguages: LanguageId[]
+  }
+
+  let inline readVersion(draft: SaveDraft) : Result<SaveDraft, LoadError> =
+    readInt(draft.Root, "schemaVersion")
+    |> Result.bind(fun version ->
+      if version <> SchemaVersion then
+        Error(UnsupportedVersion(version, SchemaVersion))
+      else
+        Ok { draft with Version = version })
+
+  let inline readTokens(draft: SaveDraft) : Result<SaveDraft, LoadError> =
+    readNonNegFloat(draft.Root, "tokens")
+    |> Result.map(fun v -> { draft with Tokens = v * 1.0<Tokens> })
+
+  let inline readTotalEarned(draft: SaveDraft) : Result<SaveDraft, LoadError> =
+    readNonNegFloat(draft.Root, "totalTokensEarned")
+    |> Result.map(fun v -> {
+      draft with
+          TotalEarned = v * 1.0<Tokens>
+    })
+
+  let inline readStageIndex(draft: SaveDraft) : Result<SaveDraft, LoadError> =
+    readNonNegInt(draft.Root, "stageIndex")
+    |> Result.bind(fun stageRaw ->
+      if stageRaw >= Catalog.stages.Length then
+        Error(
+          CorruptField(
+            "stageIndex",
+            $"stage {stageRaw} out of range 0..{Catalog.stages.Length - 1}"
+          )
+        )
+      else
+        let idx = LanguagePrimitives.Int32WithMeasure<StageIdx> stageRaw
+        Ok { draft with StageIndex = idx })
+
+  let inline readTotalKills(draft: SaveDraft) : Result<SaveDraft, LoadError> =
+    readNonNegInt(draft.Root, "totalKills")
+    |> Result.map(fun v -> { draft with TotalKills = v })
+
+  let inline readRebootCount(draft: SaveDraft) : Result<SaveDraft, LoadError> =
+    readNonNegInt(draft.Root, "rebootCount")
+    |> Result.map(fun v -> { draft with RebootCount = v })
+
+  let inline readOpenRsiCount(draft: SaveDraft) : Result<SaveDraft, LoadError> =
+    readNonNegInt(draft.Root, "openRsiCount")
+    |> Result.map(fun v -> { draft with OpenRsiCount = v })
+
+  let inline readOpenWeightShards
+    (draft: SaveDraft)
+    : Result<SaveDraft, LoadError> =
+    readNonNegInt(draft.Root, "openWeightShards")
+    |> Result.map(fun v -> { draft with OpenWeightShards = v })
+
+  let inline readDraftUpgrades
+    (draft: SaveDraft)
+    : Result<SaveDraft, LoadError> =
+    readUpgrades draft.Root
+    |> Result.map(fun upgrades -> { draft with UpgradeLevels = upgrades })
+
+  let inline readDraftLanguages
+    (draft: SaveDraft)
+    : Result<SaveDraft, LoadError> =
+    readLanguages draft.Root
+    |> Result.map(fun langs -> { draft with UnlockedLanguages = langs })
+
+  let inline finishDraft(draft: SaveDraft) : SaveData = {
+    SchemaVersion = draft.Version
+    Tokens = draft.Tokens
+    TotalTokensEarned = draft.TotalEarned
+    StageIndex = draft.StageIndex
+    TotalKills = draft.TotalKills
+    RebootCount = draft.RebootCount
+    OpenRsiCount = draft.OpenRsiCount
+    OpenWeightShards = draft.OpenWeightShards
+    UpgradeLevels = draft.UpgradeLevels
+    UnlockedLanguages = draft.UnlockedLanguages
+  }
+
   let deserialize(json: string) : Result<SaveData, LoadError> =
     let parsedDoc =
       try
@@ -251,61 +342,39 @@ module Persistence =
       with ex ->
         Error(InvalidJson ex.Message)
 
-    parsedDoc
-    |> Result.bind(fun doc ->
+    match parsedDoc with
+    | Error err -> Error err
+    | Ok doc ->
       use d = doc
       let root = d.RootElement
 
       if root.ValueKind <> JsonValueKind.Object then
         Error(InvalidJson "root JSON value must be an object")
       else
-        readInt(root, "schemaVersion")
-        |> Result.bind(fun version ->
-          if version <> SchemaVersion then
-            Error(UnsupportedVersion(version, SchemaVersion))
-          else
-            readNonNegFloat(root, "tokens")
-            |> Result.bind(fun tokens ->
-              readNonNegFloat(root, "totalTokensEarned")
-              |> Result.bind(fun totalEarned ->
-                readNonNegInt(root, "stageIndex")
-                |> Result.bind(fun stageRaw ->
-                  if stageRaw >= Catalog.stages.Length then
-                    Error(
-                      CorruptField(
-                        "stageIndex",
-                        $"stage {stageRaw} out of range 0..{Catalog.stages.Length - 1}"
-                      )
-                    )
-                  else
-                    readNonNegInt(root, "totalKills")
-                    |> Result.bind(fun totalKills ->
-                      readNonNegInt(root, "rebootCount")
-                      |> Result.bind(fun rebootCount ->
-                        readNonNegInt(root, "openRsiCount")
-                        |> Result.bind(fun openRsi ->
-                          readNonNegInt(root, "openWeightShards")
-                          |> Result.bind(fun shards ->
-                            readUpgrades root
-                            |> Result.bind(fun upgrades ->
-                              readLanguages root
-                              |> Result.map(fun langs -> {
-                                SchemaVersion = version
-                                Tokens = tokens * 1.0<Tokens>
-                                TotalTokensEarned =
-                                  totalEarned * 1.0<Tokens>
-                                StageIndex =
-                                  LanguagePrimitives.Int32WithMeasure<
-                                    StageIdx
-                                   >
-                                    stageRaw
-                                TotalKills = totalKills
-                                RebootCount = rebootCount
-                                OpenRsiCount = openRsi
-                                OpenWeightShards = shards
-                                UpgradeLevels = upgrades
-                                UnlockedLanguages = langs
-                              })))))))))))
+        Ok {
+          Root = root
+          Version = 0
+          Tokens = 0.0<Tokens>
+          TotalEarned = 0.0<Tokens>
+          StageIndex = 0<StageIdx>
+          TotalKills = 0
+          RebootCount = 0
+          OpenRsiCount = 0
+          OpenWeightShards = 0
+          UpgradeLevels = [||]
+          UnlockedLanguages = [||]
+        }
+        |> Result.bind readVersion
+        |> Result.bind readTokens
+        |> Result.bind readTotalEarned
+        |> Result.bind readStageIndex
+        |> Result.bind readTotalKills
+        |> Result.bind readRebootCount
+        |> Result.bind readOpenRsiCount
+        |> Result.bind readOpenWeightShards
+        |> Result.bind readDraftUpgrades
+        |> Result.bind readDraftLanguages
+        |> Result.map finishDraft
 
   let saveToFile(path: string, data: SaveData) : Result<unit, SaveError> =
     try
@@ -331,3 +400,10 @@ module Persistence =
         deserialize json
       with ex ->
         Error(ReadFailed(path, ex.Message))
+
+  let deleteFile(path: string) : unit =
+    try
+      if File.Exists path then
+        File.Delete path
+    with _ ->
+      ()

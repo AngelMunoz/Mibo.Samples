@@ -15,6 +15,7 @@ type MovementTickArgs = {
   NearestShard: Vector2 voption
   NearestHazard: Vector2 voption
   MoveSpeedMultiplier: float32
+  FetchAllShards: bool
 }
 
 type PartyMovementModel =

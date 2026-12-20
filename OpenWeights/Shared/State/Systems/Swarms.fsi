@@ -98,6 +98,8 @@ module Swarms =
   val spawnShard:
     pos: Vector2 * amount: float<Tokens> * model: SwarmsModel -> unit
 
+  val collectAllShards: model: SwarmsModel -> SwarmEvent list
+
   val tick: args: SwarmTickArgs * model: SwarmsModel -> SwarmEvent list
 
   val tryAdvanceStage: model: SwarmsModel -> SwarmEvent list

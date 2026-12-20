@@ -417,6 +417,172 @@ let tests =
         "SurvivalFirst picks Span<T> when stamina low")
 
     testCase
+      "active skills obey cooldowns and hero unlocks, and GC.Collect clears hazards"
+      (fun () ->
+        let state, runner = mkRunner WorldConfig.defaults
+        let _ = runner.Step(TimeSpan.FromSeconds 0.016)
+        let mutable castQ1 = false
+        let mutable castQ2 = false
+        let mutable castR = false
+        let mutable castE = false
+
+        runner.Post(fun () ->
+          castQ1 <- Application.castSkill(PipelineOverdrive, state)
+          castQ2 <- Application.castSkill(PipelineOverdrive, state)
+          castR <- Application.castSkill(RoslynStorm, state) // C# locked
+
+          Transaction.run(fun () -> state.Stamina.Current.Set 40.0<Stamina>)
+          |> ignore
+
+          castE <- Application.castSkill(GcCollect, state))
+
+        let after = runner.Step(TimeSpan.FromSeconds 0.016)
+        Expect.isTrue castQ1 "PipelineOverdrive casts once"
+        Expect.isFalse castQ2 "PipelineOverdrive on cooldown"
+        Expect.isFalse castR "RoslynStorm locked without C#"
+        Expect.isTrue castE "GC.Collect casts"
+
+        Expect.isGreaterThan
+          (float after.Stamina)
+          70.0
+          "GC.Collect restored 40% stamina"
+
+        Expect.isGreaterThanOrEqual
+          after.SkillWaves.Length
+          2
+          "expanding shockwaves queued")
+
+    testCase
+      "stage advance collects dropped floor shards; Soft Reboot wipes them"
+      (fun () ->
+        let state, runner = mkRunner WorldConfig.defaults
+        let _ = runner.Step(TimeSpan.FromSeconds 0.016)
+
+        // Drop shards on the floor and mark Stage 1 cleared
+        runner.Post(fun () ->
+          Transaction.run(fun () ->
+            Swarms.spawnShard(Vector2(2f, 2f), 25.0<Tokens>, state.Swarms)
+            Swarms.spawnShard(Vector2(30f, 30f), 35.0<Tokens>, state.Swarms)
+            Swarms.compactDeadAndPublish state.Swarms
+            state.Swarms.StageCleared.Set true)
+          |> ignore)
+
+        let beforeAdv = runner.Step(TimeSpan.FromSeconds 0.016)
+        Expect.equal beforeAdv.TokenShards.Length 2 "two dropped shards"
+
+        runner.Post(fun () -> Application.breakthroughStage state)
+        let afterAdv = runner.Step(TimeSpan.FromSeconds 0.016)
+        Expect.equal (int afterAdv.Stage.Index) 1 "advanced to Stage 2"
+        Expect.equal afterAdv.TokenShards.Length 0 "floor shards swept"
+
+        Expect.equal
+          (float afterAdv.Tokens)
+          60.0
+          "both floor shards credited on advance"
+
+        // Now drop shards and force a Soft Reboot: shards must be wiped!
+        runner.Post(fun () ->
+          Transaction.run(fun () ->
+            Swarms.spawnShard(Vector2(5f, 5f), 99.0<Tokens>, state.Swarms)
+            state.Stamina.Current.Set 0.0<Stamina>
+            Application.handleStaminaEvents(state, [ StaminaExhausted ]))
+          |> ignore)
+
+        let afterReboot = runner.Step(TimeSpan.FromSeconds 0.016)
+        Expect.equal afterReboot.TokenShards.Length 0 "shards wiped on reboot"
+
+        Expect.equal
+          (float afterReboot.Tokens)
+          60.0
+          "reboot does not credit uncollected shards")
+
+    testCase
+      "Auto-Advance with RecruitFirst waits until boss HP reaches 0 before advancing"
+      (fun () ->
+        let cfg = {
+          WorldConfig.defaults with
+              StartingTokens = 600.0<Tokens>
+        }
+
+        let state, runner = mkRunner cfg
+
+        runner.Post(fun () ->
+          Application.setAutoPolicy(RecruitFirst, state)
+          Application.toggleAutoAdvance state)
+
+        let mutable frame = runner.Step(TimeSpan.FromSeconds 0.016)
+        let mutable sawBossDamagedWithoutAdvance = false
+        let mutable bossSpawnedAt = -1
+        let mutable advancedAt = -1
+
+        for step in 1..4000 do
+          if advancedAt < 0 then
+            frame <- runner.Step(TimeSpan.FromSeconds 0.05)
+
+            if int frame.Stage.Index = 0 && frame.BossAlive then
+              if bossSpawnedAt < 0 then
+                bossSpawnedAt <- step
+
+              if
+                frame.BossHp < frame.BossMaxHp && frame.BossHp > 0.0<Damage>
+              then
+                sawBossDamagedWithoutAdvance <- true
+
+            if int frame.Stage.Index = 1 then
+              advancedAt <- step
+
+        Expect.isGreaterThan bossSpawnedAt 0 "Stage 1 boss spawned"
+
+        Expect.isTrue
+          sawBossDamagedWithoutAdvance
+          "boss took damage without prematurely advancing"
+
+        Expect.isGreaterThan
+          advancedAt
+          bossSpawnedAt
+          "advanced to Stage 2 only after boss was defeated")
+
+    testCase
+      "PartyMovement FetchAllShards steers Auto-Pilot toward a distant floor shard"
+      (fun () ->
+        let stage = Catalog.stageAt 0<StageIdx>
+
+        match StageLayout.loadStage stage with
+        | Error err -> failtest $"load failed: %A{err}"
+        | Ok layout ->
+          let start = Vector2(16f, 16f)
+          let distantShard = Vector2(28f, 28f)
+
+          let model =
+            PartyMovementModel(
+              position = start,
+              cameraPos = start,
+              mode = AutoPilot
+            )
+
+          PartyMovement.tick(
+            {
+              Dt = 0.25f
+              Elapsed = 1.0f
+              ArenaSize = Vector2(float32 layout.Width, float32 layout.Height)
+              ArenaGrid = layout.Arena
+              NearestThreat = ValueNone
+              NearestShard = ValueSome distantShard
+              NearestHazard = ValueNone
+              MoveSpeedMultiplier = 1.0f
+              FetchAllShards = true
+            },
+            model
+          )
+
+          let nextPos = AVal.getValue model.Position
+
+          Expect.isLessThan
+            (Vector2.Distance(nextPos, distantShard))
+            (Vector2.Distance(start, distantShard) - 0.5f)
+            "Auto-Pilot dashes toward distant shard in FARM mode")
+
+    testCase
       "Open RSI Prestige awards shards, resets run to Stage 1, and boosts DPS and Stamina"
       (fun () ->
         let tmpSave =
@@ -574,4 +740,67 @@ let tests =
         Expect.isTrue muted "mute toggled on"
         AudioBank.play(BossSpawnedCue, 5.0f, bank)
         Expect.equal (AVal.getValue bank.PlayCount) 2 "muted skips playback")
+
+    testCase
+      "resetProgress wipes prestige, shards, upgrades, heroes, automation, and save file"
+      (fun () ->
+        let tmpSave =
+          System.IO.Path.Combine(
+            System.IO.Path.GetTempPath(),
+            $"ow_reset_test_{Guid.NewGuid():N}.json"
+          )
+
+        try
+          let cfg = {
+            WorldConfig.defaults with
+                StartingTokens = 5000.0<Tokens>
+                InitialStageIndex = 3<StageIdx>
+                SavePath = tmpSave
+          }
+
+          let state, runner = mkRunner cfg
+          let _ = runner.Step(TimeSpan.FromSeconds 0.016)
+
+          runner.Post(fun () ->
+            Application.buyUpgrade(RecruitCSharp, state) |> ignore
+            Application.setAutoPolicy(RecruitFirst, state)
+            Application.toggleAutoAdvance state
+
+            Transaction.run(fun () ->
+              Prestige.restore(2, 40, state.Prestige)
+              Stamina.restoreRebootCount(5, state.Stamina))
+            |> ignore
+
+            Application.saveGame state |> ignore)
+
+          let dirty = runner.Step(TimeSpan.FromSeconds 0.016)
+          Expect.equal dirty.OpenWeightShards 40 "dirty shards"
+          Expect.isTrue (System.IO.File.Exists tmpSave) "save file created"
+
+          runner.Post(fun () ->
+            match Application.resetProgress state with
+            | Ok() -> ()
+            | Error err -> failtest $"resetProgress failed: %A{err}")
+
+          let clean = runner.Step(TimeSpan.FromSeconds 0.016)
+          Expect.equal (int clean.Stage.Index) 0 "back to Stage 1"
+          Expect.equal (float clean.Tokens) 0.0 "tokens wiped"
+          Expect.equal clean.TotalKills 0 "kills wiped"
+          Expect.equal clean.RebootCount 0 "reboots wiped"
+          Expect.equal clean.OpenRsiCount 0 "prestige count wiped"
+          Expect.equal clean.OpenWeightShards 0 "prestige shards wiped"
+          Expect.equal clean.ActiveHeroes.Length 1 "only F# unlocked"
+          Expect.equal clean.AutoPolicy ManualOnly "auto policy reset"
+          Expect.isFalse clean.AutoAdvance "auto advance reset"
+
+          Expect.floatClose
+            Accuracy.medium
+            (float clean.MaxStamina)
+            Stamina.BaseMaxStamina
+            "max stamina reset to base"
+
+          Expect.isFalse (System.IO.File.Exists tmpSave) "save file deleted"
+        finally
+          if System.IO.File.Exists tmpSave then
+            System.IO.File.Delete tmpSave)
   ]

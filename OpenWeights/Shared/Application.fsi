@@ -4,6 +4,7 @@ open System.Numerics
 open Mibo.Adaptive
 open Mibo.Elmish
 open OpenWeights.State
+open OpenWeights.State.Systems
 
 module Application =
 
@@ -33,6 +34,8 @@ module Application =
 
   val toggleAutoAdvance: state: State -> unit
 
+  val castSkill: id: SkillId * state: State -> bool
+
   val breakthroughStage: state: State -> unit
 
   val captureSaveData: state: State -> SaveData
@@ -43,6 +46,8 @@ module Application =
   val saveGame: state: State -> Result<unit, SaveError>
 
   val loadGame: state: State -> Result<unit, LoadError>
+
+  val resetProgress: state: State -> Result<unit, StageLoadError>
 
   val triggerPrestige: state: State -> Result<int, StageLoadError>
 

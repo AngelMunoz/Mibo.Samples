@@ -464,6 +464,37 @@ module ArenaView =
           )
         | _ -> ()
 
+  let drawSkillWaves(frame: Frame.RenderFrame, buffer: RenderBuffer2D) : unit =
+    for wave in frame.SkillWaves do
+      let center =
+        IsoMath.worldToScreen(wave.Pos, frame.CameraPos, viewportCenter)
+
+      let struct (r, g, b) = wave.Rgb
+      let radius = wave.MaxRadius * wave.Progress
+      let alpha = byte(Math.Clamp((1f - wave.Progress) * 185f, 0f, 185f))
+      let fillAlpha = byte(Math.Clamp((1f - wave.Progress) * 58f, 0f, 58f))
+
+      buffer
+        .fillEllipse(
+          int center.X,
+          int center.Y,
+          radius * hw * 0.92f,
+          radius * hh * 0.92f,
+          { R = r; G = g; B = b; A = fillAlpha },
+          layer = Layers.GroundMarker
+        )
+        .drop()
+
+      drawDiamondOutline(
+        {
+          Center = center
+          Scale = max 0.3f (radius * 0.92f)
+          Color = { R = r; G = g; B = b; A = alpha }
+          Layer = Layers.Projectiles
+        },
+        buffer
+      )
+
   let drawHazards(frame: Frame.RenderFrame, buffer: RenderBuffer2D) : unit =
     for hz in frame.Hazards do
       if
@@ -1008,7 +1039,7 @@ module ArenaView =
 
     let prestigeSuffix =
       if frame.OpenWeightShards > 0 then
-        $" | Shards: {frame.OpenWeightShards} (+{frame.OpenWeightShards * 50}%%)"
+        $" | S:{frame.OpenWeightShards}"
       else
         ""
 
@@ -1027,23 +1058,23 @@ module ArenaView =
         font,
         $"OPENWEIGHTS - {frame.Stage.CompanyName} | {frame.Stage.Title}{muteSuffix}",
         Vector2(20f, 10f),
-        1.1f,
+        1.0f,
         tint = Mibo.Color.rgb 120uy 210uy 255uy,
         layer = Layers.Labels
       )
       .text(
         font,
-        $"Tokens: {int frame.Tokens} | DPS: {float frame.TotalDps:F1}/s | {progressText} | Reboots: {frame.RebootCount}{prestigeSuffix}",
+        $"Tok:{int frame.Tokens} | DPS:{float frame.TotalDps:F1}/s | {progressText} | Reb:{frame.RebootCount}{prestigeSuffix} | x{frame.TokenMultiplier:F1}",
         Vector2(20f, 36f),
-        0.95f,
+        0.88f,
         tint = Mibo.Color.rgb 235uy 240uy 248uy,
         layer = Layers.Labels
       )
       .drop()
 
-    let stamBarX = 760f
+    let stamBarX = 830f
     let stamBarY = 36f
-    let stamBarW = 290f
+    let stamBarW = 230f
 
     let stamColor =
       if frame.StaminaRatio > 0.55f then
@@ -1298,15 +1329,74 @@ module ArenaView =
     let polLabel = Automation.policyLabel frame.AutoPolicy
 
     buffer
+      .fillRect(
+        456f,
+        UpgradeTray.TabY,
+        804f,
+        UpgradeTray.TabH,
+        {
+          R = 12uy
+          G = 16uy
+          B = 26uy
+          A = 225uy
+        },
+        layer = Layers.UiPanel
+      )
       .text(
         font,
-        $"AUTO-BUY: {polLabel} | STAGE: {advText} | TOK x{frame.TokenMultiplier:F2}",
-        Vector2(470f, MathF.Round(UpgradeTray.TabY + 6f)),
-        0.8f,
+        $"AUTO: {polLabel} | {advText}",
+        Vector2(464f, MathF.Round(UpgradeTray.TabY + 5f)),
+        0.78f,
         tint = Mibo.Color.rgb 170uy 225uy 215uy,
         layer = Layers.Labels
       )
       .drop()
+
+    frame.SkillSlots
+    |> Array.iteri(fun idx slot ->
+      let sx = 766f + float32 idx * 124f
+      let sy = UpgradeTray.TabY + 2f
+      let sw = 118f
+      let sh = UpgradeTray.TabH - 4f
+
+      let sbg =
+        if not slot.Unlocked then Mibo.Color.rgb 24uy 24uy 32uy
+        elif slot.Ready then Mibo.Color.rgb 32uy 92uy 118uy
+        else Mibo.Color.rgb 32uy 36uy 48uy
+
+      let sbd =
+        if not slot.Unlocked then Mibo.Color.rgb 52uy 54uy 66uy
+        elif slot.Ready then Mibo.Color.rgb 96uy 232uy 255uy
+        else Mibo.Color.rgb 72uy 82uy 102uy
+
+      let label =
+        if not slot.Unlocked then
+          $"[{slot.HotkeyLabel}] LOCK"
+        elif slot.Ready then
+          $"[{slot.HotkeyLabel}] {slot.Name}"
+        else
+          $"[{slot.HotkeyLabel}] {int(ceil(float slot.CooldownLeft))}s"
+
+      buffer
+        .fillRect(sx, sy, sw, sh, sbg, layer = Layers.UiPanel)
+        .rectOutline(
+          sx,
+          sy,
+          sw,
+          sh,
+          sbd,
+          thickness = 1.0f,
+          layer = Layers.UiPanel
+        )
+        .text(
+          font,
+          label,
+          Vector2(MathF.Round(sx + 6f), MathF.Round(sy + 4f)),
+          0.74f,
+          tint = Mibo.Color.rgb 240uy 248uy 255uy,
+          layer = Layers.Labels
+        )
+        .drop())
 
     match frame.ActiveTab with
     | AutoTab ->
@@ -1598,7 +1688,7 @@ module ArenaView =
     )
     |> ignore
 
-    buffer.setSamplerState(SamplerState.PointClamp, layer = Layers.Labels)
+    buffer.setSamplerState(SamplerState.LinearClamp, layer = Layers.Labels)
     |> ignore
 
     buffer
@@ -1615,6 +1705,7 @@ module ArenaView =
     drawFloor(frame, buffer)
     drawArenaOverlays(frame, buffer)
     drawHazards(frame, buffer)
+    drawSkillWaves(frame, buffer)
     drawMoveTarget(frame, buffer)
     drawTokenShards(frame, buffer)
 
