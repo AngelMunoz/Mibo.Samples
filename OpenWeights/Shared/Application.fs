@@ -104,6 +104,33 @@ module Application =
 
         Error(CorruptField("stageIndex", $"%A{stageErr}"))
 
+  let resetProgress(state: State) : Result<unit, StageLoadError> =
+    let fresh: SaveData = {
+      SchemaVersion = Persistence.SchemaVersion
+      Tokens = 0.0<Tokens>
+      TotalTokensEarned = 0.0<Tokens>
+      StageIndex = 0<StageIdx>
+      TotalKills = 0
+      RebootCount = 0
+      OpenRsiCount = 0
+      OpenWeightShards = 0
+      UpgradeLevels = [||]
+      UnlockedLanguages = [| FSharp |]
+    }
+
+    Persistence.deleteFile state.SavePath
+
+    applySaveData(fresh, state)
+    |> Result.map(fun () ->
+      Transaction.run(fun () ->
+        Skills.clear state.Skills
+        Automation.setPolicy(ManualOnly, state.Automation)
+        Automation.setTab(GlobalTab, state.Automation)
+        state.Automation.AutoAdvance.Set false
+
+        state.StatusBanner.Set "Progress wiped! Fresh start on Stage 1.")
+      |> ignore)
+
   let triggerPrestige(state: State) : Result<int, StageLoadError> =
     let stageIdx = AVal.getValue state.Swarms.StageIndex
     let cleared = AVal.getValue state.Swarms.StageCleared

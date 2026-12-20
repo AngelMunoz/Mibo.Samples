@@ -740,4 +740,67 @@ let tests =
         Expect.isTrue muted "mute toggled on"
         AudioBank.play(BossSpawnedCue, 5.0f, bank)
         Expect.equal (AVal.getValue bank.PlayCount) 2 "muted skips playback")
+
+    testCase
+      "resetProgress wipes prestige, shards, upgrades, heroes, automation, and save file"
+      (fun () ->
+        let tmpSave =
+          System.IO.Path.Combine(
+            System.IO.Path.GetTempPath(),
+            $"ow_reset_test_{Guid.NewGuid():N}.json"
+          )
+
+        try
+          let cfg = {
+            WorldConfig.defaults with
+                StartingTokens = 5000.0<Tokens>
+                InitialStageIndex = 3<StageIdx>
+                SavePath = tmpSave
+          }
+
+          let state, runner = mkRunner cfg
+          let _ = runner.Step(TimeSpan.FromSeconds 0.016)
+
+          runner.Post(fun () ->
+            Application.buyUpgrade(RecruitCSharp, state) |> ignore
+            Application.setAutoPolicy(RecruitFirst, state)
+            Application.toggleAutoAdvance state
+
+            Transaction.run(fun () ->
+              Prestige.restore(2, 40, state.Prestige)
+              Stamina.restoreRebootCount(5, state.Stamina))
+            |> ignore
+
+            Application.saveGame state |> ignore)
+
+          let dirty = runner.Step(TimeSpan.FromSeconds 0.016)
+          Expect.equal dirty.OpenWeightShards 40 "dirty shards"
+          Expect.isTrue (System.IO.File.Exists tmpSave) "save file created"
+
+          runner.Post(fun () ->
+            match Application.resetProgress state with
+            | Ok() -> ()
+            | Error err -> failtest $"resetProgress failed: %A{err}")
+
+          let clean = runner.Step(TimeSpan.FromSeconds 0.016)
+          Expect.equal (int clean.Stage.Index) 0 "back to Stage 1"
+          Expect.equal (float clean.Tokens) 0.0 "tokens wiped"
+          Expect.equal clean.TotalKills 0 "kills wiped"
+          Expect.equal clean.RebootCount 0 "reboots wiped"
+          Expect.equal clean.OpenRsiCount 0 "prestige count wiped"
+          Expect.equal clean.OpenWeightShards 0 "prestige shards wiped"
+          Expect.equal clean.ActiveHeroes.Length 1 "only F# unlocked"
+          Expect.equal clean.AutoPolicy ManualOnly "auto policy reset"
+          Expect.isFalse clean.AutoAdvance "auto advance reset"
+
+          Expect.floatClose
+            Accuracy.medium
+            (float clean.MaxStamina)
+            Stamina.BaseMaxStamina
+            "max stamina reset to base"
+
+          Expect.isFalse (System.IO.File.Exists tmpSave) "save file deleted"
+        finally
+          if System.IO.File.Exists tmpSave then
+            System.IO.File.Delete tmpSave)
   ]

@@ -16,9 +16,29 @@ module Input =
     member val Up = false with get, set
     member val Down = false with get, set
     member val LeftMouseHeld = false with get, set
+    member val LeftCtrlHeld = false with get, set
+    member val RightCtrlHeld = false with get, set
+    member val LeftShiftHeld = false with get, set
+    member val RightShiftHeld = false with get, set
+
+    member this.ResetChordHeld() : bool =
+      (this.LeftCtrlHeld || this.RightCtrlHeld)
+      && (this.LeftShiftHeld || this.RightShiftHeld)
 
     member this.SetKey(code: KeyCode, isDown: bool) : bool =
       match code with
+      | KeyCode.LeftControl ->
+        this.LeftCtrlHeld <- isDown
+        false
+      | KeyCode.RightControl ->
+        this.RightCtrlHeld <- isDown
+        false
+      | KeyCode.LeftShift ->
+        this.LeftShiftHeld <- isDown
+        false
+      | KeyCode.RightShift ->
+        this.RightShiftHeld <- isDown
+        false
       | KeyCode.Left
       | KeyCode.A ->
         this.Left <- isDown
@@ -123,6 +143,9 @@ module Input =
                   Application.setTrayTab(AutoTab, cell.Value))
               | KeyCode.M ->
                 posting.Post(fun () -> Application.toggleMute cell.Value)
+              | KeyCode.Backspace when moveState.ResetChordHeld() ->
+                posting.Post(fun () ->
+                  Application.resetProgress cell.Value |> ignore)
               | other ->
                 hotkeyFromKey other
                 |> ValueOption.iter(fun hk ->

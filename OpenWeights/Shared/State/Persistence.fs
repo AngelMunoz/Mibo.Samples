@@ -331,3 +331,10 @@ module Persistence =
         deserialize json
       with ex ->
         Error(ReadFailed(path, ex.Message))
+
+  let deleteFile(path: string) : unit =
+    try
+      if File.Exists path then
+        File.Delete path
+    with _ ->
+      ()

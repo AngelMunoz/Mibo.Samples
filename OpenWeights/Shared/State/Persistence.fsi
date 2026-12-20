@@ -36,3 +36,5 @@ module Persistence =
   val saveToFile: path: string * data: SaveData -> Result<unit, SaveError>
 
   val loadFromFile: path: string -> Result<SaveData, LoadError>
+
+  val deleteFile: path: string -> unit

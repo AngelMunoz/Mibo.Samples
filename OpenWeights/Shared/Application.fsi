@@ -47,6 +47,8 @@ module Application =
 
   val loadGame: state: State -> Result<unit, LoadError>
 
+  val resetProgress: state: State -> Result<unit, StageLoadError>
+
   val triggerPrestige: state: State -> Result<int, StageLoadError>
 
   val toggleMute: state: State -> unit
