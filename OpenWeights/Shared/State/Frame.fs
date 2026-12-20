@@ -2,6 +2,7 @@ namespace OpenWeights.State
 
 open System.Numerics
 open Mibo.Adaptive
+open OpenWeights.State.Systems
 
 module Frame =
 
@@ -52,6 +53,8 @@ module Frame =
     ActiveDebuffName: string voption
     Particles: ParticleView[]
     FloatingTexts: FloatingTextView[]
+    SkillSlots: SkillSlotView[]
+    SkillWaves: SkillWaveView[]
     ActiveHeroes: LanguageDef[]
     UpgradeCards: UpgradeCardSnapshot[]
     GlobalCards: UpgradeCardSnapshot[]
@@ -111,6 +114,8 @@ module Frame =
         ActiveDebuffName = AVal.getValue state.Debuffs.ActiveDebuffName
         Particles = AVal.getValue state.Effects.ParticlesSnapshot
         FloatingTexts = AVal.getValue state.Effects.TextsSnapshot
+        SkillSlots = AVal.getValue state.Skills.SlotsSnapshot
+        SkillWaves = AVal.getValue state.Skills.WavesSnapshot
         ActiveHeroes = AVal.getValue p.ActiveHeroes
         UpgradeCards = AVal.getValue p.UpgradeCards
         GlobalCards = AVal.getValue p.GlobalCards

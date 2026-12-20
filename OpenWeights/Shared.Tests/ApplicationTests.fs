@@ -417,6 +417,42 @@ let tests =
         "SurvivalFirst picks Span<T> when stamina low")
 
     testCase
+      "active skills obey cooldowns and hero unlocks, and GC.Collect clears hazards"
+      (fun () ->
+        let state, runner = mkRunner WorldConfig.defaults
+        let _ = runner.Step(TimeSpan.FromSeconds 0.016)
+        let mutable castQ1 = false
+        let mutable castQ2 = false
+        let mutable castR = false
+        let mutable castE = false
+
+        runner.Post(fun () ->
+          castQ1 <- Application.castSkill(PipelineOverdrive, state)
+          castQ2 <- Application.castSkill(PipelineOverdrive, state)
+          castR <- Application.castSkill(RoslynStorm, state) // C# locked
+
+          Transaction.run(fun () -> state.Stamina.Current.Set 40.0<Stamina>)
+          |> ignore
+
+          castE <- Application.castSkill(GcCollect, state))
+
+        let after = runner.Step(TimeSpan.FromSeconds 0.016)
+        Expect.isTrue castQ1 "PipelineOverdrive casts once"
+        Expect.isFalse castQ2 "PipelineOverdrive on cooldown"
+        Expect.isFalse castR "RoslynStorm locked without C#"
+        Expect.isTrue castE "GC.Collect casts"
+
+        Expect.isGreaterThan
+          (float after.Stamina)
+          70.0
+          "GC.Collect restored 40% stamina"
+
+        Expect.isGreaterThanOrEqual
+          after.SkillWaves.Length
+          2
+          "expanding shockwaves queued")
+
+    testCase
       "Open RSI Prestige awards shards, resets run to Stage 1, and boosts DPS and Stamina"
       (fun () ->
         let tmpSave =

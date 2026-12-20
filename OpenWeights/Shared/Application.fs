@@ -509,6 +509,107 @@ module Application =
           true
         | ValueNone -> false
 
+  let castSkill(id: SkillId, state: State) : bool =
+    let origin = AVal.getValue state.Movement.Position
+    let heroes = AVal.getValue state.Projections.ActiveHeroes
+    let totalDps = AVal.getValue state.Projections.TotalDps
+    let stage = AVal.getValue state.Projections.CurrentStage
+    let maxStam = AVal.getValue state.Projections.MaxStamina
+    let elapsed = AVal.getValue state.Elapsed
+    let mutable castOk = false
+
+    Transaction.run(fun () ->
+      match Skills.tryCast(id, origin, heroes, state.Skills) with
+      | ValueNone -> ()
+      | ValueSome effect ->
+        castOk <- true
+        state.Swarms.AttackPulse.Set 1f
+        AudioBank.play(StageClearedCue, elapsed, state.Audio)
+
+        match effect with
+        | PurgeHazardsAndHeal(fraction, pos) ->
+          Debuffs.clear state.Debuffs
+          let cur = AVal.getValue state.Stamina.Current
+          state.Stamina.Current.Set(min maxStam (cur + maxStam * fraction))
+
+          Effects.spawnBurst(
+            {
+              Pos = pos
+              Count = 16
+              Rgb = struct (88uy, 245uy, 186uy)
+              Speed = 4.6f
+              SizePx = 6.0f
+            },
+            state.Effects
+          )
+
+          Effects.spawnText(
+            {
+              Pos = pos
+              Text = "GC.COLLECT()!"
+              Rgb = struct (88uy, 245uy, 186uy)
+              StartHeightPx = 92f
+            },
+            state.Effects
+          )
+
+          state.StatusBanner.Set
+            "GC.Collect() purged all ground hazards & restored 40% Stamina!"
+        | BurstAreaDamage(pos, radius, dpsMult, rgb, banner) ->
+          let burstDmg = totalDps * (dpsMult * 1.0<Seconds>)
+          let radiusSq = radius * radius
+          let query = Swarms.query state.Swarms
+          let count = query.EnemyCount()
+          let hitEvents = ResizeArray<SwarmEvent>()
+
+          for i in 0 .. count - 1 do
+            if query.EnemyAliveAt i then
+              let ePos = query.EnemyPosAt i
+
+              if Vector2.DistanceSquared(pos, ePos) <= radiusSq then
+                match
+                  Swarms.applyDamageAt(
+                    {
+                      EnemyIndex = i
+                      Damage = burstDmg
+                      Stage = stage
+                    },
+                    state.Swarms
+                  )
+                with
+                | ValueSome ev -> hitEvents.Add ev
+                | ValueNone -> ()
+
+          if hitEvents.Count > 0 then
+            Swarms.compactDeadAndPublish state.Swarms
+            handleSwarmEvents(state, Seq.toList hitEvents)
+
+          Effects.spawnBurst(
+            {
+              Pos = pos
+              Count = 16
+              Rgb = rgb
+              Speed = 5.0f
+              SizePx = 6.0f
+            },
+            state.Effects
+          )
+
+          Effects.spawnText(
+            {
+              Pos = pos
+              Text = banner
+              Rgb = rgb
+              StartHeightPx = 94f
+            },
+            state.Effects
+          )
+
+          state.StatusBanner.Set banner)
+    |> ignore
+
+    castOk
+
   let breakthroughStage(state: State) : unit =
     Transaction.run(fun () ->
       let events = Swarms.tryAdvanceStage state.Swarms
@@ -643,6 +744,7 @@ module Application =
         )
 
       Effects.tick(dt32, state.Effects)
+      Skills.tick(dt32, activeHeroes, state.Skills)
 
       let rawDrain =
         AVal.getValue state.Swarms.ContactDrainRate

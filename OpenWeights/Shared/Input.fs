@@ -5,6 +5,7 @@ open Mibo.Adaptive
 open Mibo.Elmish
 open Mibo.Input
 open OpenWeights.State
+open OpenWeights.State.Systems
 
 module Input =
 
@@ -98,6 +99,19 @@ module Input =
               | KeyCode.F9 ->
                 posting.Post(fun () ->
                   Application.loadGame cell.Value |> ignore)
+              | KeyCode.Q ->
+                posting.Post(fun () ->
+                  Application.castSkill(PipelineOverdrive, cell.Value)
+                  |> ignore)
+              | KeyCode.E ->
+                posting.Post(fun () ->
+                  Application.castSkill(GcCollect, cell.Value) |> ignore)
+              | KeyCode.R ->
+                posting.Post(fun () ->
+                  Application.castSkill(RoslynStorm, cell.Value) |> ignore)
+              | KeyCode.F ->
+                posting.Post(fun () ->
+                  Application.castSkill(ReactiveCascade, cell.Value) |> ignore)
               | KeyCode.F1 ->
                 posting.Post(fun () ->
                   Application.setTrayTab(GlobalTab, cell.Value))

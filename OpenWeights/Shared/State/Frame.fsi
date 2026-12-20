@@ -1,6 +1,7 @@
 namespace OpenWeights.State
 
 open System.Numerics
+open OpenWeights.State.Systems
 
 module Frame =
 
@@ -51,6 +52,8 @@ module Frame =
     ActiveDebuffName: string voption
     Particles: ParticleView[]
     FloatingTexts: FloatingTextView[]
+    SkillSlots: SkillSlotView[]
+    SkillWaves: SkillWaveView[]
     ActiveHeroes: LanguageDef[]
     UpgradeCards: UpgradeCardSnapshot[]
     GlobalCards: UpgradeCardSnapshot[]
