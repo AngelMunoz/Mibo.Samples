@@ -227,7 +227,8 @@ module Application =
           $"BOSS: {stage.CompanyName} - {stage.BlockerName} entered the arena!"
       | StageCleared _ -> ()
       | ShardCollected amount ->
-        Economy.earnTokens(amount, state.Economy)
+        let mult = AVal.getValue state.Projections.TokenMultiplier
+        Economy.earnTokens(amount * mult, state.Economy)
         AudioBank.play(ShardPickupCue, elapsed, state.Audio)
         let partyPos = AVal.getValue state.Movement.Position
 
@@ -414,6 +415,7 @@ module Application =
         let msg =
           match err with
           | UnknownUpgrade _ -> "Unknown upgrade."
+          | HeroLocked req -> $"Recruit %A{req} first to unlock this upgrade."
           | MaxLevelReached _ -> "Upgrade already at max level."
           | InsufficientTokens(req, avail) ->
             $"Need {int req} tokens (have {int avail})."
@@ -424,13 +426,88 @@ module Application =
 
     outcome
 
+  let setTrayTab(tab: TrayTab, state: State) : unit =
+    Transaction.run(fun () -> Automation.setTab(tab, state.Automation))
+    |> ignore
+
+  let setAutoPolicy(policy: AutoBuyPolicy, state: State) : unit =
+    Transaction.run(fun () ->
+      Automation.setPolicy(policy, state.Automation)
+
+      state.StatusBanner.Set
+        $"Auto-Buy Policy: {Automation.policyLabel policy}")
+    |> ignore
+
+  let toggleAutoAdvance(state: State) : unit =
+    Transaction.run(fun () ->
+      let enabled = Automation.toggleAutoAdvance state.Automation
+
+      state.StatusBanner.Set(
+        if enabled then
+          "Auto-Advance: ON (advances after boss clear)"
+        else
+          "Auto-Advance: OFF (farm current stage)"
+      ))
+    |> ignore
+
+  let visibleCardsForTab(tab: TrayTab, state: State) : UpgradeCardSnapshot[] =
+    match tab with
+    | GlobalTab -> AVal.getValue state.Projections.GlobalCards
+    | SquadTab -> AVal.getValue state.Projections.SquadCards
+    | AutoTab -> [||]
+
+  let buyHotkeyOnActiveTab(hotkey: int, state: State) : bool =
+    let tab = AVal.getValue state.Automation.ActiveTab
+
+    match tab with
+    | AutoTab ->
+      let idx = hotkey - 1
+
+      if idx >= 0 && idx < Automation.allPolicies.Length then
+        setAutoPolicy(Automation.allPolicies[idx], state)
+        true
+      elif hotkey = 8 then
+        toggleAutoAdvance state
+        true
+      else
+        false
+    | GlobalTab
+    | SquadTab ->
+      let cards = visibleCardsForTab(tab, state)
+
+      match cards |> Array.tryFind(fun c -> c.Def.Hotkey = hotkey) with
+      | Some card ->
+        buyUpgrade(card.Def.Id, state) |> ignore
+        true
+      | None -> false
+
   let tryBuyUpgradeAtScreenPos(screenPos: Vector2, state: State) : bool =
-    match UpgradeTray.tryHitCardIndex screenPos Catalog.upgrades.Length with
-    | ValueSome idx ->
-      let def = Catalog.upgrades[idx]
-      buyUpgrade(def.Id, state) |> ignore
+    match UpgradeTray.tryHitTab screenPos with
+    | ValueSome tab ->
+      setTrayTab(tab, state)
       true
-    | ValueNone -> false
+    | ValueNone ->
+      let tab = AVal.getValue state.Automation.ActiveTab
+
+      match tab with
+      | AutoTab ->
+        match UpgradeTray.tryHitCardIndex screenPos 8 with
+        | ValueSome idx when idx < Automation.allPolicies.Length ->
+          setAutoPolicy(Automation.allPolicies[idx], state)
+          true
+        | ValueSome 7 ->
+          toggleAutoAdvance state
+          true
+        | _ -> false
+      | GlobalTab
+      | SquadTab ->
+        let cards = visibleCardsForTab(tab, state)
+
+        match UpgradeTray.tryHitCardIndex screenPos cards.Length with
+        | ValueSome idx ->
+          buyUpgrade(cards[idx].Def.Id, state) |> ignore
+          true
+        | ValueNone -> false
 
   let breakthroughStage(state: State) : unit =
     Transaction.run(fun () ->
@@ -596,6 +673,25 @@ module Application =
           handleDebuffEvents(state, debuffEvents)
           handleStaminaEvents(state, staminaEvents))
         |> ignore)
+
+    // Automation policy evaluation (runs cleanly outside combat loop)
+    let allCards = AVal.getValue state.Projections.UpgradeCards
+    let stamRatio = AVal.getValue state.Projections.StaminaRatio
+
+    let candidates =
+      allCards
+      |> Array.map(fun c -> c.Def, c.NextCost, c.Affordable, c.IsLocked)
+
+    match Automation.tick(dt32, candidates, stamRatio, state.Automation) with
+    | ValueSome upgradeId ->
+      ctx.Intents.post(fun () -> buyUpgrade(upgradeId, state) |> ignore)
+    | ValueNone -> ()
+
+    if
+      AVal.getValue state.Automation.AutoAdvance
+      && AVal.getValue state.Projections.CanBreakthrough
+    then
+      ctx.Intents.post(fun () -> breakthroughStage state)
 
   let program
     (boot: AdaptiveFrameContext -> unit)

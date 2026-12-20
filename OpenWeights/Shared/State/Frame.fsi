@@ -39,6 +39,10 @@ module Frame =
     OpenRsiCount: int
     OpenWeightShards: int
     AudioMuted: bool
+    ActiveTab: TrayTab
+    AutoPolicy: AutoBuyPolicy
+    AutoAdvance: bool
+    TokenMultiplier: float
     Enemies: EnemyView[]
     Projectiles: ProjectileView[]
     Beams: BeamArcView[]
@@ -49,6 +53,8 @@ module Frame =
     FloatingTexts: FloatingTextView[]
     ActiveHeroes: LanguageDef[]
     UpgradeCards: UpgradeCardSnapshot[]
+    GlobalCards: UpgradeCardSnapshot[]
+    SquadCards: UpgradeCardSnapshot[]
     StatusBanner: string
   }
 

@@ -9,6 +9,7 @@ type UpgradeCardSnapshot = {
   NextCost: float<Tokens>
   Affordable: bool
   IsMaxed: bool
+  IsLocked: bool
 }
 
 [<Sealed>]
@@ -24,6 +25,7 @@ type Projections =
   member ActiveHeroes: aval<LanguageDef[]>
   member ClickPower: aval<float<Damage>>
   member TotalDps: aval<float<Damage / Seconds>>
+  member TokenMultiplier: aval<float>
   member MaxStamina: aval<float<Stamina>>
   member StaminaDrainMultiplier: aval<float>
   member StaminaRatio: aval<float32>
@@ -34,3 +36,5 @@ type Projections =
   member OpenRsiCount: aval<int>
   member OpenWeightShards: aval<int>
   member UpgradeCards: aval<UpgradeCardSnapshot[]>
+  member GlobalCards: aval<UpgradeCardSnapshot[]>
+  member SquadCards: aval<UpgradeCardSnapshot[]>

@@ -1250,60 +1250,246 @@ module ArenaView =
       )
       .drop()
 
-    frame.UpgradeCards
-    |> Array.iteri(fun idx card ->
-      let struct (cx, cy, cw, ch) = UpgradeTray.cardBounds idx
+    let tabs = [|
+      GlobalTab, "[F1] GLOBAL"
+      SquadTab, "[F2] SQUAD"
+      AutoTab, "[F3] AUTO"
+    |]
 
-      let bg =
-        if card.IsMaxed then Mibo.Color.rgb 36uy 56uy 48uy
-        elif card.Affordable then Mibo.Color.rgb 36uy 56uy 92uy
-        else Mibo.Color.rgb 26uy 30uy 42uy
+    tabs
+    |> Array.iteri(fun i (tab, label) ->
+      let struct (tx, ty, tw, th) = UpgradeTray.tabBounds i
+      let isActive = frame.ActiveTab = tab
 
-      let border =
-        if card.Affordable then
-          Mibo.Color.rgb 110uy 205uy 255uy
+      let tbg =
+        if isActive then
+          Mibo.Color.rgb 42uy 76uy 122uy
         else
-          Mibo.Color.rgb 62uy 70uy 92uy
+          Mibo.Color.rgb 22uy 27uy 40uy
 
-      let costLabel =
-        if card.IsMaxed then "MAX" else $"{int card.NextCost} tok"
+      let tbd =
+        if isActive then
+          Mibo.Color.rgb 110uy 210uy 255uy
+        else
+          Mibo.Color.rgb 56uy 66uy 88uy
 
       buffer
-        .fillRect(cx, cy, cw, ch, bg, layer = Layers.UiPanel)
+        .fillRect(tx, ty, tw, th, tbg, layer = Layers.UiPanel)
         .rectOutline(
-          cx,
-          cy,
-          cw,
-          ch,
-          border,
+          tx,
+          ty,
+          tw,
+          th,
+          tbd,
+          thickness = 1.2f,
+          layer = Layers.UiPanel
+        )
+        .text(
+          font,
+          label,
+          Vector2(MathF.Round(tx + 12f), MathF.Round(ty + 6f)),
+          0.8f,
+          tint = Mibo.Color.rgb 240uy 246uy 255uy,
+          layer = Layers.Labels
+        )
+        .drop())
+
+    let advText = if frame.AutoAdvance then "ADV" else "FARM"
+    let polLabel = Automation.policyLabel frame.AutoPolicy
+
+    buffer
+      .text(
+        font,
+        $"AUTO-BUY: {polLabel} | STAGE: {advText} | TOK x{frame.TokenMultiplier:F2}",
+        Vector2(470f, MathF.Round(UpgradeTray.TabY + 6f)),
+        0.8f,
+        tint = Mibo.Color.rgb 170uy 225uy 215uy,
+        layer = Layers.Labels
+      )
+      .drop()
+
+    match frame.ActiveTab with
+    | AutoTab ->
+      Automation.allPolicies
+      |> Array.iteri(fun idx policy ->
+        let struct (cx, cy, cw, ch) = UpgradeTray.cardBounds idx
+        let isSelected = frame.AutoPolicy = policy
+
+        let bg =
+          if isSelected then
+            Mibo.Color.rgb 36uy 108uy 92uy
+          else
+            Mibo.Color.rgb 26uy 30uy 42uy
+
+        let border =
+          if isSelected then
+            Mibo.Color.rgb 110uy 245uy 205uy
+          else
+            Mibo.Color.rgb 62uy 70uy 92uy
+
+        buffer
+          .fillRect(cx, cy, cw, ch, bg, layer = Layers.UiPanel)
+          .rectOutline(
+            cx,
+            cy,
+            cw,
+            ch,
+            border,
+            thickness = 1.5f,
+            layer = Layers.UiPanel
+          )
+          .text(
+            font,
+            $"[{idx + 1}] {Automation.policyLabel policy}",
+            Vector2(MathF.Round(cx + 12f), MathF.Round(cy + 16f)),
+            0.85f,
+            tint = Mibo.Color.rgb 245uy 248uy 255uy,
+            layer = Layers.Labels
+          )
+          .text(
+            font,
+            (if isSelected then "ACTIVE POLICY" else "Click or press key"),
+            Vector2(MathF.Round(cx + 12f), MathF.Round(cy + 40f)),
+            0.72f,
+            tint = Mibo.Color.rgb 184uy 216uy 205uy,
+            layer = Layers.Labels
+          )
+          .drop())
+
+      let struct (ax, ay, aw, ah) = UpgradeTray.cardBounds 7
+
+      let abg =
+        if frame.AutoAdvance then
+          Mibo.Color.rgb 42uy 96uy 136uy
+        else
+          Mibo.Color.rgb 56uy 44uy 36uy
+
+      let aborder =
+        if frame.AutoAdvance then
+          Mibo.Color.rgb 110uy 210uy 255uy
+        else
+          Mibo.Color.rgb 240uy 180uy 82uy
+
+      let aTitle =
+        if frame.AutoAdvance then
+          "[8] Auto-Advance: ON"
+        else
+          "[8] Auto-Advance: FARM"
+
+      let aSub =
+        if frame.AutoAdvance then
+          "Enters next stage on clear"
+        else
+          "Stays to farm current stage"
+
+      buffer
+        .fillRect(ax, ay, aw, ah, abg, layer = Layers.UiPanel)
+        .rectOutline(
+          ax,
+          ay,
+          aw,
+          ah,
+          aborder,
           thickness = 1.5f,
           layer = Layers.UiPanel
         )
         .text(
           font,
-          $"[{card.Def.Hotkey}] {card.Def.Name} (Lv.{int card.Level})",
-          Vector2(MathF.Round(cx + 10f), MathF.Round(cy + 8f)),
+          aTitle,
+          Vector2(MathF.Round(ax + 12f), MathF.Round(ay + 16f)),
           0.85f,
           tint = Mibo.Color.rgb 245uy 248uy 255uy,
           layer = Layers.Labels
         )
         .text(
           font,
-          card.Def.Subtitle,
-          Vector2(MathF.Round(cx + 10f), MathF.Round(cy + 29f)),
+          aSub,
+          Vector2(MathF.Round(ax + 12f), MathF.Round(ay + 40f)),
           0.72f,
-          tint = Mibo.Color.rgb 184uy 196uy 218uy,
+          tint = Mibo.Color.rgb 220uy 225uy 236uy,
           layer = Layers.Labels
         )
-        .text(
-          font,
-          costLabel,
-          Vector2(MathF.Round(cx + 10f), MathF.Round(cy + 48f)),
-          0.85f,
-          tint = Mibo.Color.rgb 250uy 214uy 110uy,
-          layer = Layers.Labels
-        )
-        .drop())
+        .drop()
+    | GlobalTab
+    | SquadTab ->
+      let cards =
+        match frame.ActiveTab with
+        | SquadTab -> frame.SquadCards
+        | _ -> frame.GlobalCards
+
+      cards
+      |> Array.iteri(fun idx card ->
+        let struct (cx, cy, cw, ch) = UpgradeTray.cardBounds idx
+
+        let bg =
+          if card.IsLocked then Mibo.Color.rgb 22uy 22uy 28uy
+          elif card.IsMaxed then Mibo.Color.rgb 36uy 56uy 48uy
+          elif card.Affordable then Mibo.Color.rgb 36uy 56uy 92uy
+          else Mibo.Color.rgb 26uy 30uy 42uy
+
+        let border =
+          if card.IsLocked then Mibo.Color.rgb 48uy 48uy 62uy
+          elif card.Affordable then Mibo.Color.rgb 110uy 205uy 255uy
+          else Mibo.Color.rgb 62uy 70uy 92uy
+
+        let costLabel =
+          if card.IsLocked then
+            match card.Def.Scope with
+            | LanguageUpgrade owner -> $"LOCKED (Recruit %A{owner})"
+            | GlobalUpgrade -> "LOCKED"
+          elif card.IsMaxed then
+            "MAX"
+          else
+            $"{int card.NextCost} tok"
+
+        let titleColor =
+          if card.IsLocked then
+            Mibo.Color.rgb 136uy 140uy 156uy
+          else
+            Mibo.Color.rgb 245uy 248uy 255uy
+
+        let costColor =
+          if card.IsLocked then
+            Mibo.Color.rgb 190uy 118uy 128uy
+          else
+            Mibo.Color.rgb 250uy 214uy 110uy
+
+        buffer
+          .fillRect(cx, cy, cw, ch, bg, layer = Layers.UiPanel)
+          .rectOutline(
+            cx,
+            cy,
+            cw,
+            ch,
+            border,
+            thickness = 1.5f,
+            layer = Layers.UiPanel
+          )
+          .text(
+            font,
+            $"[{card.Def.Hotkey}] {card.Def.Name} (Lv.{int card.Level})",
+            Vector2(MathF.Round(cx + 10f), MathF.Round(cy + 8f)),
+            0.78f,
+            tint = titleColor,
+            layer = Layers.Labels
+          )
+          .text(
+            font,
+            card.Def.Subtitle,
+            Vector2(MathF.Round(cx + 10f), MathF.Round(cy + 29f)),
+            0.72f,
+            tint = Mibo.Color.rgb 184uy 196uy 218uy,
+            layer = Layers.Labels
+          )
+          .text(
+            font,
+            costLabel,
+            Vector2(MathF.Round(cx + 10f), MathF.Round(cy + 48f)),
+            0.80f,
+            tint = costColor,
+            layer = Layers.Labels
+          )
+          .drop())
 
     buffer
       .text(

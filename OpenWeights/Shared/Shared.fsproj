@@ -41,6 +41,8 @@
     <Compile Include="State\Systems\Prestige.fs" />
     <Compile Include="State\Systems\AudioBank.fsi" />
     <Compile Include="State\Systems\AudioBank.fs" />
+    <Compile Include="State\Systems\Automation.fsi" />
+    <Compile Include="State\Systems\Automation.fs" />
     <Compile Include="State\Systems\PartyMovement.fsi" />
     <Compile Include="State\Systems\PartyMovement.fs" />
     <Compile Include="State\Persistence.fsi" />

@@ -57,20 +57,49 @@ type EnemyKind =
 
 [<Struct>]
 type UpgradeId =
-  | LetInline
-  | SourceGenerators
   | NativeAot
   | SpanZeroAlloc
+  | ServerGcPgo
+  | SimdVector
   | RecruitCSharp
   | RecruitGSharp
   | RecruitMew
   | RecruitOly
+  | LetInline
+  | ActivePatterns
+  | SourceGenerators
+  | RoslynAnalyzers
+  | AdaptiveGraph
+  | MinimalistKernel
+  | DirectIlEmit
+
+[<Struct>]
+type UpgradeScope =
+  | GlobalUpgrade
+  | LanguageUpgrade of owner: LanguageId
+
+[<Struct>]
+type AutoBuyPolicy =
+  | ManualOnly
+  | RecruitFirst
+  | GlobalFirst
+  | CheapestFirst
+  | FocusLanguage of lang: LanguageId
+  | SurvivalFirst
+  | RandomAffordable
+
+[<Struct>]
+type TrayTab =
+  | GlobalTab
+  | SquadTab
+  | AutoTab
 
 [<Struct>]
 type UpgradeEffect =
   | ClickPowerAdd of clickDamage: float<Damage>
   | GlobalDpsAdd of dpsBonus: float<Damage / Seconds>
   | GlobalDpsMultiplier of factor: float
+  | TokenGainMultiplier of factor: float
   | StaminaEfficiency of
     drainReductionPerLevel: float *
     maxStaminaBonus: float<Stamina>
@@ -99,6 +128,7 @@ type LanguageDef = {
 type UpgradeDef = {
   Id: UpgradeId
   Hotkey: int
+  Scope: UpgradeScope
   Name: string
   Subtitle: string
   BaseCost: float<Tokens>
@@ -176,6 +206,7 @@ type StageLoadError =
 
 type PurchaseError =
   | UnknownUpgrade of upgradeId: UpgradeId
+  | HeroLocked of requiredHero: LanguageId
   | MaxLevelReached of upgradeId: UpgradeId
   | InsufficientTokens of required: float<Tokens> * available: float<Tokens>
 
@@ -260,6 +291,12 @@ module UpgradeTray =
   let TopY = 602f
 
   [<Literal>]
+  let TabY = 568f
+
+  [<Literal>]
+  let TabH = 26f
+
+  [<Literal>]
   let CardW = 300f
 
   [<Literal>]
@@ -273,6 +310,29 @@ module UpgradeTray =
 
   [<Literal>]
   let LeftMargin = 20f
+
+  let tabBounds(index: int) : struct (float32 * float32 * float32 * float32) =
+    let w = 136f
+    let stride = 144f
+    struct (LeftMargin + float32 index * stride, TabY, w, TabH)
+
+  let tryHitTab(screenPos: Vector2) : TrayTab voption =
+    let tabs = [| GlobalTab; SquadTab; AutoTab |]
+    let mutable found = ValueNone
+
+    for i in 0 .. tabs.Length - 1 do
+      if found.IsNone then
+        let struct (x, y, w, h) = tabBounds i
+
+        if
+          screenPos.X >= x
+          && screenPos.X <= x + w
+          && screenPos.Y >= y
+          && screenPos.Y <= y + h
+        then
+          found <- ValueSome tabs[i]
+
+    found
 
   let cardBounds(index: int) : struct (float32 * float32 * float32 * float32) =
     let col = index % 4

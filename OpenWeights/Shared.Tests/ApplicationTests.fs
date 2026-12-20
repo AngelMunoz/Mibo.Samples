@@ -348,7 +348,73 @@ let tests =
 
         let after = runner.Step(TimeSpan.FromSeconds 0.016)
         Expect.isTrue handled "click hit card 0"
-        Expect.equal (int after.UpgradeCards[0].Level) 1 "let inline upgraded")
+        Expect.equal (int after.GlobalCards[0].Level) 1 "NativeAOT upgraded")
+
+    testCase
+      "language-bound upgrades reject purchase until owner hero is recruited"
+      (fun () ->
+        let model = Economy.init 500.0<Tokens>
+
+        match Economy.tryPurchase(SourceGenerators, model) with
+        | Error(HeroLocked CSharp) -> ()
+        | other -> failtest $"Expected HeroLocked CSharp, got %A{other}"
+
+        match Economy.tryPurchase(RecruitCSharp, model) with
+        | Ok _ -> ()
+        | Error err -> failtest $"Recruit C# failed: %A{err}"
+
+        match Economy.tryPurchase(SourceGenerators, model) with
+        | Ok _ -> ()
+        | Error err ->
+          failtest $"SourceGenerators should unlock after C#: %A{err}")
+
+    testCase "Automation policy selects the right upgrade category" (fun () ->
+      let requireUpgrade id =
+        match Catalog.tryFindUpgrade id with
+        | ValueSome def -> def
+        | ValueNone -> failtest $"Missing upgrade %A{id}"
+
+      let globalDef = requireUpgrade NativeAot
+      let recruitDef = requireUpgrade RecruitCSharp
+      let fsharpDef = requireUpgrade LetInline
+      let survDef = requireUpgrade SpanZeroAlloc
+
+      let candidates = [|
+        globalDef, 75.0<Tokens>, true, false
+        recruitDef, 45.0<Tokens>, true, false
+        fsharpDef, 10.0<Tokens>, true, false
+        survDef, 55.0<Tokens>, true, false
+      |]
+
+      Expect.equal
+        (Automation.chooseNextUpgrade(ManualOnly, candidates, 1.0f, 3))
+        ValueNone
+        "ManualOnly buys nothing"
+
+      Expect.equal
+        (Automation.chooseNextUpgrade(RecruitFirst, candidates, 1.0f, 3))
+        (ValueSome RecruitCSharp)
+        "RecruitFirst buys recruit"
+
+      Expect.equal
+        (Automation.chooseNextUpgrade(CheapestFirst, candidates, 1.0f, 3))
+        (ValueSome LetInline)
+        "CheapestFirst buys cheapest"
+
+      Expect.equal
+        (Automation.chooseNextUpgrade(
+          FocusLanguage FSharp,
+          candidates,
+          1.0f,
+          3
+        ))
+        (ValueSome LetInline)
+        "FocusLanguage FSharp picks F#"
+
+      Expect.equal
+        (Automation.chooseNextUpgrade(SurvivalFirst, candidates, 0.4f, 3))
+        (ValueSome SpanZeroAlloc)
+        "SurvivalFirst picks Span<T> when stamina low")
 
     testCase
       "Open RSI Prestige awards shards, resets run to Stage 1, and boosts DPS and Stamina"

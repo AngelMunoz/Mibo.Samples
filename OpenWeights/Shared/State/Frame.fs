@@ -40,6 +40,10 @@ module Frame =
     OpenRsiCount: int
     OpenWeightShards: int
     AudioMuted: bool
+    ActiveTab: TrayTab
+    AutoPolicy: AutoBuyPolicy
+    AutoAdvance: bool
+    TokenMultiplier: float
     Enemies: EnemyView[]
     Projectiles: ProjectileView[]
     Beams: BeamArcView[]
@@ -50,6 +54,8 @@ module Frame =
     FloatingTexts: FloatingTextView[]
     ActiveHeroes: LanguageDef[]
     UpgradeCards: UpgradeCardSnapshot[]
+    GlobalCards: UpgradeCardSnapshot[]
+    SquadCards: UpgradeCardSnapshot[]
     StatusBanner: string
   }
 
@@ -93,6 +99,10 @@ module Frame =
         OpenRsiCount = AVal.getValue p.OpenRsiCount
         OpenWeightShards = AVal.getValue p.OpenWeightShards
         AudioMuted = AVal.getValue state.Audio.Muted
+        ActiveTab = AVal.getValue state.Automation.ActiveTab
+        AutoPolicy = AVal.getValue state.Automation.Policy
+        AutoAdvance = AVal.getValue state.Automation.AutoAdvance
+        TokenMultiplier = AVal.getValue p.TokenMultiplier
         Enemies = AVal.getValue state.Swarms.EnemiesSnapshot
         Projectiles = AVal.getValue state.Projectiles.ProjectilesSnapshot
         Beams = AVal.getValue state.Projectiles.BeamsSnapshot
@@ -103,5 +113,7 @@ module Frame =
         FloatingTexts = AVal.getValue state.Effects.TextsSnapshot
         ActiveHeroes = AVal.getValue p.ActiveHeroes
         UpgradeCards = AVal.getValue p.UpgradeCards
+        GlobalCards = AVal.getValue p.GlobalCards
+        SquadCards = AVal.getValue p.SquadCards
         StatusBanner = AVal.getValue state.StatusBanner
       }

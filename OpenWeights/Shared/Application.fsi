@@ -25,6 +25,14 @@ module Application =
 
   val tryBuyUpgradeAtScreenPos: screenPos: Vector2 * state: State -> bool
 
+  val setTrayTab: tab: TrayTab * state: State -> unit
+
+  val buyHotkeyOnActiveTab: hotkey: int * state: State -> bool
+
+  val setAutoPolicy: policy: AutoBuyPolicy * state: State -> unit
+
+  val toggleAutoAdvance: state: State -> unit
+
   val breakthroughStage: state: State -> unit
 
   val captureSaveData: state: State -> SaveData

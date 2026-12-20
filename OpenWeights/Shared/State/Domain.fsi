@@ -57,20 +57,49 @@ type EnemyKind =
 
 [<Struct>]
 type UpgradeId =
-  | LetInline
-  | SourceGenerators
   | NativeAot
   | SpanZeroAlloc
+  | ServerGcPgo
+  | SimdVector
   | RecruitCSharp
   | RecruitGSharp
   | RecruitMew
   | RecruitOly
+  | LetInline
+  | ActivePatterns
+  | SourceGenerators
+  | RoslynAnalyzers
+  | AdaptiveGraph
+  | MinimalistKernel
+  | DirectIlEmit
+
+[<Struct>]
+type UpgradeScope =
+  | GlobalUpgrade
+  | LanguageUpgrade of owner: LanguageId
+
+[<Struct>]
+type AutoBuyPolicy =
+  | ManualOnly
+  | RecruitFirst
+  | GlobalFirst
+  | CheapestFirst
+  | FocusLanguage of lang: LanguageId
+  | SurvivalFirst
+  | RandomAffordable
+
+[<Struct>]
+type TrayTab =
+  | GlobalTab
+  | SquadTab
+  | AutoTab
 
 [<Struct>]
 type UpgradeEffect =
   | ClickPowerAdd of clickDamage: float<Damage>
   | GlobalDpsAdd of dpsBonus: float<Damage / Seconds>
   | GlobalDpsMultiplier of factor: float
+  | TokenGainMultiplier of factor: float
   | StaminaEfficiency of
     drainReductionPerLevel: float *
     maxStaminaBonus: float<Stamina>
@@ -99,6 +128,7 @@ type LanguageDef = {
 type UpgradeDef = {
   Id: UpgradeId
   Hotkey: int
+  Scope: UpgradeScope
   Name: string
   Subtitle: string
   BaseCost: float<Tokens>
@@ -176,6 +206,7 @@ type StageLoadError =
 
 type PurchaseError =
   | UnknownUpgrade of upgradeId: UpgradeId
+  | HeroLocked of requiredHero: LanguageId
   | MaxLevelReached of upgradeId: UpgradeId
   | InsufficientTokens of required: float<Tokens> * available: float<Tokens>
 
@@ -260,6 +291,12 @@ module UpgradeTray =
   val TopY: float32 = 602f
 
   [<Literal>]
+  val TabY: float32 = 568f
+
+  [<Literal>]
+  val TabH: float32 = 26f
+
+  [<Literal>]
   val CardW: float32 = 300f
 
   [<Literal>]
@@ -274,5 +311,7 @@ module UpgradeTray =
   [<Literal>]
   val LeftMargin: float32 = 20f
 
+  val tabBounds: index: int -> struct (float32 * float32 * float32 * float32)
+  val tryHitTab: screenPos: Vector2 -> TrayTab voption
   val cardBounds: index: int -> struct (float32 * float32 * float32 * float32)
   val tryHitCardIndex: screenPos: Vector2 -> cardCount: int -> int voption

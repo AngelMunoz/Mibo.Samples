@@ -35,25 +35,39 @@ module Persistence =
 
   let upgradeToKey(id: UpgradeId) : string =
     match id with
-    | LetInline -> "let_inline"
-    | SourceGenerators -> "source_generators"
     | NativeAot -> "native_aot"
     | SpanZeroAlloc -> "span_zero_alloc"
+    | ServerGcPgo -> "server_gc_pgo"
+    | SimdVector -> "simd_vector"
     | RecruitCSharp -> "recruit_csharp"
     | RecruitGSharp -> "recruit_gsharp"
     | RecruitMew -> "recruit_mew"
     | RecruitOly -> "recruit_oly"
+    | LetInline -> "let_inline"
+    | ActivePatterns -> "active_patterns"
+    | SourceGenerators -> "source_generators"
+    | RoslynAnalyzers -> "roslyn_analyzers"
+    | AdaptiveGraph -> "adaptive_graph"
+    | MinimalistKernel -> "minimalist_kernel"
+    | DirectIlEmit -> "direct_il_emit"
 
   let tryParseUpgradeKey(key: string) : UpgradeId voption =
     match key with
-    | "let_inline" -> ValueSome LetInline
-    | "source_generators" -> ValueSome SourceGenerators
     | "native_aot" -> ValueSome NativeAot
     | "span_zero_alloc" -> ValueSome SpanZeroAlloc
+    | "server_gc_pgo" -> ValueSome ServerGcPgo
+    | "simd_vector" -> ValueSome SimdVector
     | "recruit_csharp" -> ValueSome RecruitCSharp
     | "recruit_gsharp" -> ValueSome RecruitGSharp
     | "recruit_mew" -> ValueSome RecruitMew
     | "recruit_oly" -> ValueSome RecruitOly
+    | "let_inline" -> ValueSome LetInline
+    | "active_patterns" -> ValueSome ActivePatterns
+    | "source_generators" -> ValueSome SourceGenerators
+    | "roslyn_analyzers" -> ValueSome RoslynAnalyzers
+    | "adaptive_graph" -> ValueSome AdaptiveGraph
+    | "minimalist_kernel" -> ValueSome MinimalistKernel
+    | "direct_il_emit" -> ValueSome DirectIlEmit
     | _ -> ValueNone
 
   let languageToKey(id: LanguageId) : string =

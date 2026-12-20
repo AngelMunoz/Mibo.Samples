@@ -10,6 +10,7 @@ type UpgradeCardSnapshot = {
   NextCost: float<Tokens>
   Affordable: bool
   IsMaxed: bool
+  IsLocked: bool
 }
 
 [<Sealed>]
@@ -58,6 +59,38 @@ type Projections
         + Prestige.staminaBonusFor shards)
       levelsVal
       prestige.OpenWeightShards
+
+  let upgradeCardsVal: aval<UpgradeCardSnapshot[]> =
+    AVal.map3
+      (fun
+           (tokens: float<Tokens>)
+           (levels: FrozenDictionary<UpgradeId, int<Level>>)
+           (unlocked: FrozenDictionary<LanguageId, bool>) ->
+        Catalog.upgrades
+        |> Array.map(fun def ->
+          let lvl = levelIn(def.Id, levels)
+          let isMaxed = lvl >= def.MaxLevel
+          let nextCost = Economy.costFor(def, lvl)
+
+          let isLocked =
+            match def.Scope with
+            | GlobalUpgrade -> false
+            | LanguageUpgrade owner ->
+              match unlocked.TryGetValue owner with
+              | true, true -> false
+              | _ -> true
+
+          {
+            Def = def
+            Level = lvl
+            NextCost = nextCost
+            Affordable = (not isMaxed) && (not isLocked) && tokens >= nextCost
+            IsMaxed = isMaxed
+            IsLocked = isLocked
+          }))
+      economy.Tokens
+      levelsVal
+      unlockedVal
 
   member val CurrentStage: aval<StageDef> =
     swarms.StageIndex |> AVal.map Catalog.stageAt
@@ -112,6 +145,20 @@ type Projections
       activeHeroesVal
       levelsVal
       prestige.OpenWeightShards
+
+  member val TokenMultiplier: aval<float> =
+    levelsVal
+    |> AVal.map(fun levels ->
+      Catalog.upgrades
+      |> Array.fold
+        (fun acc def ->
+          let lvl = levelIn(def.Id, levels)
+
+          match def.Effect with
+          | TokenGainMultiplier bonus when int lvl > 0 ->
+            acc + bonus * float(int lvl)
+          | _ -> acc)
+        1.0)
 
   member val MaxStamina: aval<float<Stamina>> = maxStaminaVal
 
@@ -173,23 +220,17 @@ type Projections
 
   member val OpenWeightShards: aval<int> = prestige.OpenWeightShards
 
-  member val UpgradeCards: aval<UpgradeCardSnapshot[]> =
-    AVal.map2
-      (fun
-           (tokens: float<Tokens>)
-           (levels: FrozenDictionary<UpgradeId, int<Level>>) ->
-        Catalog.upgrades
-        |> Array.map(fun def ->
-          let lvl = levelIn(def.Id, levels)
-          let isMaxed = lvl >= def.MaxLevel
-          let nextCost = Economy.costFor(def, lvl)
+  member val UpgradeCards: aval<UpgradeCardSnapshot[]> = upgradeCardsVal
 
-          {
-            Def = def
-            Level = lvl
-            NextCost = nextCost
-            Affordable = (not isMaxed) && tokens >= nextCost
-            IsMaxed = isMaxed
-          }))
-      economy.Tokens
-      levelsVal
+  member val GlobalCards: aval<UpgradeCardSnapshot[]> =
+    upgradeCardsVal
+    |> AVal.map(Array.filter(fun c -> c.Def.Scope = GlobalUpgrade))
+
+  member val SquadCards: aval<UpgradeCardSnapshot[]> =
+    upgradeCardsVal
+    |> AVal.map(
+      Array.filter(fun c ->
+        match c.Def.Scope with
+        | LanguageUpgrade _ -> true
+        | GlobalUpgrade -> false)
+    )
