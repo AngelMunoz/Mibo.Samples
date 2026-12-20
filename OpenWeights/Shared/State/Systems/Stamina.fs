@@ -68,3 +68,6 @@ module Stamina =
   let restoreFull(maxStamina: float<Stamina>, model: StaminaModel) : unit =
     model.Current.Set maxStamina
     model.DrainPerSec.Set 0.0<Stamina / Seconds>
+
+  let restoreRebootCount(count: int, model: StaminaModel) : unit =
+    model.RebootCount.Set(max 0 count)

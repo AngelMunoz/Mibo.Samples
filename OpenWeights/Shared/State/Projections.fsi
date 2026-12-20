@@ -14,7 +14,10 @@ type UpgradeCardSnapshot = {
 [<Sealed>]
 type Projections =
   new:
-    economy: EconomyModel * swarms: SwarmsModel * stamina: StaminaModel ->
+    economy: EconomyModel *
+    swarms: SwarmsModel *
+    stamina: StaminaModel *
+    prestige: PrestigeModel ->
       Projections
 
   member CurrentStage: aval<StageDef>
@@ -26,4 +29,8 @@ type Projections =
   member StaminaRatio: aval<float32>
   member BossHpRatio: aval<float32>
   member CanBreakthrough: aval<bool>
+  member CanPrestige: aval<bool>
+  member PendingShards: aval<int>
+  member OpenRsiCount: aval<int>
+  member OpenWeightShards: aval<int>
   member UpgradeCards: aval<UpgradeCardSnapshot[]>

@@ -14,7 +14,12 @@ type UpgradeCardSnapshot = {
 
 [<Sealed>]
 type Projections
-  (economy: EconomyModel, swarms: SwarmsModel, stamina: StaminaModel) =
+  (
+    economy: EconomyModel,
+    swarms: SwarmsModel,
+    stamina: StaminaModel,
+    prestige: PrestigeModel
+  ) =
 
   let levelsVal: aval<FrozenDictionary<UpgradeId, int<Level>>> =
     AMap.toAVal economy.UpgradeLevels
@@ -37,18 +42,22 @@ type Projections
         | _ -> false))
 
   let maxStaminaVal: aval<float<Stamina>> =
-    levelsVal
-    |> AVal.map(fun levels ->
-      let bonus =
-        Catalog.upgrades
-        |> Array.sumBy(fun def ->
-          let lvl = levelIn(def.Id, levels)
+    AVal.map2
+      (fun (levels: FrozenDictionary<UpgradeId, int<Level>>) (shards: int) ->
+        let bonus =
+          Catalog.upgrades
+          |> Array.sumBy(fun def ->
+            let lvl = levelIn(def.Id, levels)
 
-          match def.Effect with
-          | StaminaEfficiency(_, maxBonus) -> maxBonus * float(int lvl)
-          | _ -> 0.0<Stamina>)
+            match def.Effect with
+            | StaminaEfficiency(_, maxBonus) -> maxBonus * float(int lvl)
+            | _ -> 0.0<Stamina>)
 
-      Stamina.BaseMaxStamina * 1.0<Stamina> + bonus)
+        Stamina.BaseMaxStamina * 1.0<Stamina>
+        + bonus
+        + Prestige.staminaBonusFor shards)
+      levelsVal
+      prestige.OpenWeightShards
 
   member val CurrentStage: aval<StageDef> =
     swarms.StageIndex |> AVal.map Catalog.stageAt
@@ -70,10 +79,11 @@ type Projections
       8.0<Damage> + bonus)
 
   member val TotalDps: aval<float<Damage / Seconds>> =
-    AVal.map2
+    AVal.map3
       (fun
            (heroes: LanguageDef[])
-           (levels: FrozenDictionary<UpgradeId, int<Level>>) ->
+           (levels: FrozenDictionary<UpgradeId, int<Level>>)
+           (shards: int) ->
         let baseHeroDps = heroes |> Array.sumBy(fun h -> h.BaseDps)
 
         let flatUpgradeDps =
@@ -85,7 +95,7 @@ type Projections
             | GlobalDpsAdd bonus -> bonus * float(int lvl)
             | _ -> 0.0<Damage / Seconds>)
 
-        let multiplier =
+        let upgradeMult =
           Catalog.upgrades
           |> Array.fold
             (fun acc def ->
@@ -97,9 +107,11 @@ type Projections
               | _ -> acc)
             1.0
 
-        (baseHeroDps + flatUpgradeDps) * multiplier)
+        let prestigeMult = Prestige.dpsMultiplierFor shards
+        (baseHeroDps + flatUpgradeDps) * upgradeMult * prestigeMult)
       activeHeroesVal
       levelsVal
+      prestige.OpenWeightShards
 
   member val MaxStamina: aval<float<Stamina>> = maxStaminaVal
 
@@ -147,6 +159,19 @@ type Projections
         cleared && (Catalog.nextStageIndex stageIdx).IsSome)
       swarms.StageCleared
       swarms.StageIndex
+
+  member val CanPrestige: aval<bool> =
+    AVal.map2
+      (fun stageIdx cleared -> Prestige.canPrestige(stageIdx, cleared))
+      swarms.StageIndex
+      swarms.StageCleared
+
+  member val PendingShards: aval<int> =
+    economy.TotalTokensEarned |> AVal.map Prestige.computeShardGain
+
+  member val OpenRsiCount: aval<int> = prestige.OpenRsiCount
+
+  member val OpenWeightShards: aval<int> = prestige.OpenWeightShards
 
   member val UpgradeCards: aval<UpgradeCardSnapshot[]> =
     AVal.map2

@@ -2,6 +2,7 @@ namespace OpenWeights
 
 open System.Numerics
 open Mibo.Adaptive
+open Mibo.Audio
 open Mibo.Elmish
 open OpenWeights.State
 open OpenWeights.State.Systems
@@ -10,7 +11,160 @@ module Application =
 
   let ArenaViewportCenter = Vector2(640f, 360f)
 
+  let captureSaveData(state: State) : SaveData = {
+    SchemaVersion = Persistence.SchemaVersion
+    Tokens = AVal.getValue state.Economy.Tokens
+    TotalTokensEarned = AVal.getValue state.Economy.TotalTokensEarned
+    StageIndex = AVal.getValue state.Swarms.StageIndex
+    TotalKills = AVal.getValue state.Swarms.TotalKills
+    RebootCount = AVal.getValue state.Stamina.RebootCount
+    OpenRsiCount = AVal.getValue state.Prestige.OpenRsiCount
+    OpenWeightShards = AVal.getValue state.Prestige.OpenWeightShards
+    UpgradeLevels = Economy.snapshotUpgrades state.Economy
+    UnlockedLanguages = Economy.snapshotLanguages state.Economy
+  }
+
+  let applySaveData
+    (data: SaveData, state: State)
+    : Result<unit, StageLoadError> =
+    let stage = Catalog.stageAt data.StageIndex
+
+    StageLayout.loadStage stage
+    |> Result.map(fun layout ->
+      Transaction.run(fun () ->
+        Economy.restore(
+          data.Tokens,
+          data.TotalTokensEarned,
+          data.UpgradeLevels,
+          data.UnlockedLanguages,
+          state.Economy
+        )
+
+        Prestige.restore(
+          data.OpenRsiCount,
+          data.OpenWeightShards,
+          state.Prestige
+        )
+
+        Swarms.resetToStage(stage, data.TotalKills, state.Swarms)
+        Stamina.restoreRebootCount(data.RebootCount, state.Stamina)
+        let maxStam = AVal.getValue state.Projections.MaxStamina
+        Stamina.restoreFull(maxStam, state.Stamina)
+        Projectiles.clear state.Projectiles
+        Debuffs.clear state.Debuffs
+        Effects.clear state.Effects
+        state.Arena.Set layout
+        PartyMovement.resetForLayout(layout, state.Movement)
+
+        state.StatusBanner.Set
+          $"Loaded {stage.Title} ({int data.Tokens} tok, {data.OpenWeightShards} Shards).")
+      |> ignore)
+
+  let saveGame(state: State) : Result<unit, SaveError> =
+    let data = captureSaveData state
+    let res = Persistence.saveToFile(state.SavePath, data)
+
+    match res with
+    | Ok() ->
+      Transaction.run(fun () ->
+        state.StatusBanner.Set $"Saved game ({int data.Tokens} tok).")
+      |> ignore
+    | Error(WriteFailed(_, detail)) ->
+      Transaction.run(fun () -> state.StatusBanner.Set $"Save failed: {detail}")
+      |> ignore
+
+    res
+
+  let loadGame(state: State) : Result<unit, LoadError> =
+    match Persistence.loadFromFile state.SavePath with
+    | Error err ->
+      let msg =
+        match err with
+        | FileMissing _ -> "No save file found yet (press F5 to save)."
+        | ReadFailed(_, d) -> $"Load read failed: {d}"
+        | InvalidJson d -> $"Save JSON invalid: {d}"
+        | UnsupportedVersion(found, exp) ->
+          $"Save v{found} unsupported (expected v{exp})."
+        | CorruptField(field, d) -> $"Corrupt save field '{field}': {d}"
+
+      Transaction.run(fun () -> state.StatusBanner.Set msg) |> ignore
+      Error err
+    | Ok data ->
+      match applySaveData(data, state) with
+      | Ok() -> Ok()
+      | Error stageErr ->
+        Transaction.run(fun () ->
+          state.StatusBanner.Set $"Load stage error: %A{stageErr}")
+        |> ignore
+
+        Error(CorruptField("stageIndex", $"%A{stageErr}"))
+
+  let triggerPrestige(state: State) : Result<int, StageLoadError> =
+    let stageIdx = AVal.getValue state.Swarms.StageIndex
+    let cleared = AVal.getValue state.Swarms.StageCleared
+
+    if not(Prestige.canPrestige(stageIdx, cleared)) then
+      Transaction.run(fun () ->
+        state.StatusBanner.Set
+          "Clear Stage 7 (Hypocrite Singularity) to trigger Open RSI Prestige!")
+      |> ignore
+
+      Ok 0
+    else
+      let stage1 = Catalog.stageAt 0<StageIdx>
+
+      StageLayout.loadStage stage1
+      |> Result.map(fun layout ->
+        let mutable gained = 0
+
+        Transaction.run(fun () ->
+          let earned = AVal.getValue state.Economy.TotalTokensEarned
+          gained <- Prestige.triggerOpenRsi(earned, state.Prestige)
+          Economy.resetForPrestige state.Economy
+          Swarms.resetToStage(stage1, 0, state.Swarms)
+          Projectiles.clear state.Projectiles
+          Debuffs.clear state.Debuffs
+          Effects.clear state.Effects
+          state.Arena.Set layout
+          PartyMovement.resetForLayout(layout, state.Movement)
+          let maxStam = AVal.getValue state.Projections.MaxStamina
+          Stamina.restoreFull(maxStam, state.Stamina)
+          let totalShards = AVal.getValue state.Prestige.OpenWeightShards
+          let elapsed = AVal.getValue state.Elapsed
+          AudioBank.play(PrestigeRsiCue, elapsed, state.Audio)
+
+          Effects.spawnText(
+            {
+              Pos = AVal.getValue state.Movement.Position
+              Text = $"+{gained} OPEN SHARDS!"
+              Rgb = struct (110uy, 245uy, 200uy)
+              StartHeightPx = 88f
+            },
+            state.Effects
+          )
+
+          state.StatusBanner.Set
+            $"OPEN RSI PRESTIGE! +{gained} Shards ({totalShards} total, +{totalShards * 50}%% DPS).")
+        |> ignore
+
+        Persistence.saveToFile(state.SavePath, captureSaveData state) |> ignore
+        gained)
+
+  let toggleMute(state: State) : unit =
+    Transaction.run(fun () ->
+      let muted = AudioBank.toggleMute state.Audio
+
+      state.StatusBanner.Set(
+        if muted then
+          "Audio muted (M to unmute)"
+        else
+          "Audio unmuted"
+      ))
+    |> ignore
+
   let handleSwarmEvents(state: State, events: SwarmEvent list) : unit =
+    let elapsed = AVal.getValue state.Elapsed
+
     for ev in events do
       match ev with
       | EnemyKilled(pos, reward, isBoss) ->
@@ -19,6 +173,12 @@ module Application =
         state.Swarms.KillsInStage.UpdateTo kills |> ignore
         state.Swarms.TotalKills.UpdateTo total |> ignore
         Swarms.spawnShard(pos, reward, state.Swarms)
+
+        AudioBank.play(
+          (if isBoss then StageClearedCue else EnemyKilledCue),
+          elapsed,
+          state.Audio
+        )
 
         Effects.spawnBurst(
           {
@@ -52,11 +212,16 @@ module Application =
           Stamina.restoreFull(maxStam, state.Stamina)
           let stage = AVal.getValue state.Projections.CurrentStage
 
-          state.StatusBanner.UpdateTo
-            $"{stage.CompanyName} ({stage.BlockerName}) defeated! Press ENTER to advance."
-          |> ignore
+          let msg =
+            if Prestige.canPrestige(stage.Index, true) then
+              $"FINAL BOSS ({stage.BlockerName}) defeated! Press [P] for OPEN RSI Prestige!"
+            else
+              $"{stage.CompanyName} ({stage.BlockerName}) defeated! Press ENTER to advance."
+
+          state.StatusBanner.UpdateTo msg |> ignore
       | BossSpawned stageIdx ->
         let stage = Catalog.stageAt stageIdx
+        AudioBank.play(BossSpawnedCue, elapsed, state.Audio)
 
         state.StatusBanner.UpdateTo
           $"BOSS: {stage.CompanyName} - {stage.BlockerName} entered the arena!"
@@ -64,6 +229,7 @@ module Application =
       | StageCleared _ -> ()
       | ShardCollected amount ->
         Economy.earnTokens(amount, state.Economy)
+        AudioBank.play(ShardPickupCue, elapsed, state.Audio)
         let partyPos = AVal.getValue state.Movement.Position
 
         Effects.spawnBurst(
@@ -98,10 +264,13 @@ module Application =
           |> ignore
 
   let handleDebuffEvents(state: State, events: DebuffEvent list) : unit =
+    let elapsed = AVal.getValue state.Elapsed
+
     for ev in events do
       match ev with
       | HazardActivated(pos, kind) ->
         let rgb = Debuffs.rgbOf kind
+        AudioBank.play(HazardActivatedCue, elapsed, state.Audio)
 
         Effects.spawnBurst(
           {
@@ -125,6 +294,8 @@ module Application =
         )
 
   let handleStaminaEvents(state: State, events: StaminaEvent list) : unit =
+    let elapsed = AVal.getValue state.Elapsed
+
     for ev in events do
       match ev with
       | StaminaExhausted ->
@@ -137,6 +308,7 @@ module Application =
         Projectiles.clear state.Projectiles
         Debuffs.clear state.Debuffs
         PartyMovement.resetForLayout(layout, state.Movement)
+        AudioBank.play(SoftRebootCue, elapsed, state.Audio)
 
         Effects.spawnText(
           {
@@ -153,9 +325,13 @@ module Application =
         |> ignore
 
   let handleEconomyEvents(state: State, events: EconomyEvent list) : unit =
+    let elapsed = AVal.getValue state.Elapsed
+
     for ev in events do
       match ev with
       | UpgradePurchased(id, newLvl) ->
+        AudioBank.play(UpgradeBoughtCue, elapsed, state.Audio)
+
         Catalog.tryFindUpgrade id
         |> ValueOption.iter(fun def ->
           match def.Effect with
@@ -180,6 +356,8 @@ module Application =
 
     Transaction.run(fun () ->
       state.Swarms.AttackPulse.UpdateTo 1f |> ignore
+      let elapsed = AVal.getValue state.Elapsed
+      AudioBank.play(ShootVolley, elapsed, state.Audio)
 
       Projectiles.fireManualVolley(
         {
@@ -269,8 +447,14 @@ module Application =
 
   let init
     (getState: unit -> State)
-    (_ctx: AdaptiveFrameContext)
+    (ctx: AdaptiveFrameContext)
     : AdaptiveInit<Frame.RenderFrame> =
+    let state = getState()
+
+    match GameContext.tryGetService<IAudio> ctx.Context with
+    | ValueSome audio -> AudioBank.attach(audio, state.Audio)
+    | ValueNone -> ()
+
     AdaptiveInit.ofFrameBuilder(Frame.force getState)
 
   let update

@@ -89,6 +89,17 @@ module Input =
                   Application.breakthroughStage cell.Value)
               | KeyCode.Tab ->
                 posting.Post(fun () -> Application.toggleAutoMode cell.Value)
+              | KeyCode.P ->
+                posting.Post(fun () ->
+                  Application.triggerPrestige cell.Value |> ignore)
+              | KeyCode.F5 ->
+                posting.Post(fun () ->
+                  Application.saveGame cell.Value |> ignore)
+              | KeyCode.F9 ->
+                posting.Post(fun () ->
+                  Application.loadGame cell.Value |> ignore)
+              | KeyCode.M ->
+                posting.Post(fun () -> Application.toggleMute cell.Value)
               | other ->
                 hotkeyFromKey other
                 |> ValueOption.bind Catalog.tryUpgradeByHotkey

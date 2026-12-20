@@ -345,4 +345,163 @@ let tests =
         let after = runner.Step(TimeSpan.FromSeconds 0.016)
         Expect.isTrue handled "click hit card 0"
         Expect.equal (int after.UpgradeCards[0].Level) 1 "let inline upgraded")
+
+    testCase
+      "Open RSI Prestige awards shards, resets run to Stage 1, and boosts DPS and Stamina"
+      (fun () ->
+        let tmpSave =
+          System.IO.Path.Combine(
+            System.IO.Path.GetTempPath(),
+            $"ow_prestige_test_{Guid.NewGuid():N}.json"
+          )
+
+        try
+          let cfg = {
+            WorldConfig.defaults with
+                StartingTokens = 9000.0<Tokens>
+                InitialStageIndex = 6<StageIdx>
+                SavePath = tmpSave
+          }
+
+          let state, runner = mkRunner cfg
+          let baseFrame = runner.Step(TimeSpan.FromSeconds 0.016)
+          let baseDps = float baseFrame.TotalDps
+          let baseMaxStam = float baseFrame.MaxStamina
+
+          runner.Post(fun () ->
+            Application.buyUpgrade(RecruitCSharp, state) |> ignore
+
+            Transaction.run(fun () -> state.Swarms.StageCleared.Set true)
+            |> ignore)
+
+          let readyFrame = runner.Step(TimeSpan.FromSeconds 0.016)
+          Expect.isTrue readyFrame.CanPrestige "Stage 7 clear unlocks prestige"
+
+          let mutable gained = 0
+
+          runner.Post(fun () ->
+            match Application.triggerPrestige state with
+            | Ok g -> gained <- g
+            | Error err -> failtest $"Prestige failed: %A{err}")
+
+          let after = runner.Step(TimeSpan.FromSeconds 0.016)
+          Expect.isGreaterThanOrEqual gained 3 "9000 tokens yields >= 3 shards"
+          Expect.equal after.OpenRsiCount 1 "prestige counter incremented"
+          Expect.equal after.OpenWeightShards gained "shards persisted"
+          Expect.equal (int after.Stage.Index) 0 "reset to Stage 1"
+          Expect.equal after.ActiveHeroes.Length 1 "reset to F# solo"
+          Expect.equal (float after.Tokens) 0.0 "tokens reset"
+
+          Expect.isGreaterThan
+            (float after.TotalDps)
+            baseDps
+            "shards permanently boost base DPS"
+
+          Expect.isGreaterThan
+            (float after.MaxStamina)
+            baseMaxStam
+            "shards permanently boost max Stamina"
+
+          Expect.isTrue
+            (System.IO.File.Exists tmpSave)
+            "prestige auto-saves progress"
+        finally
+          if System.IO.File.Exists tmpSave then
+            System.IO.File.Delete tmpSave)
+
+    testCase
+      "Persistence JSON round-trips save data cleanly without reflection"
+      (fun () ->
+        let original: SaveData = {
+          SchemaVersion = Persistence.SchemaVersion
+          Tokens = 432.5<Tokens>
+          TotalTokensEarned = 12345.0<Tokens>
+          StageIndex = 4<StageIdx>
+          TotalKills = 77
+          RebootCount = 3
+          OpenRsiCount = 1
+          OpenWeightShards = 5
+          UpgradeLevels = [| LetInline, 4<Level>; SpanZeroAlloc, 2<Level> |]
+          UnlockedLanguages = [| FSharp; CSharp; GSharp |]
+        }
+
+        let json = Persistence.serialize original
+
+        match Persistence.deserialize json with
+        | Error err -> failtest $"Expected valid round-trip, got %A{err}"
+        | Ok loaded ->
+          Expect.equal loaded.SchemaVersion original.SchemaVersion "version"
+          Expect.equal loaded.Tokens original.Tokens "tokens"
+
+          Expect.equal
+            loaded.TotalTokensEarned
+            original.TotalTokensEarned
+            "total earned"
+
+          Expect.equal loaded.StageIndex original.StageIndex "stage"
+          Expect.equal loaded.TotalKills original.TotalKills "kills"
+          Expect.equal loaded.RebootCount original.RebootCount "reboots"
+          Expect.equal loaded.OpenRsiCount original.OpenRsiCount "open RSI"
+
+          Expect.equal
+            loaded.OpenWeightShards
+            original.OpenWeightShards
+            "shards"
+
+          Expect.equal loaded.UpgradeLevels original.UpgradeLevels "upgrades"
+
+          Expect.equal
+            loaded.UnlockedLanguages
+            original.UnlockedLanguages
+            "languages")
+
+    testCase
+      "Persistence deserialize rejects invalid, outdated, and corrupt saves"
+      (fun () ->
+        match Persistence.deserialize "{not valid json" with
+        | Error(InvalidJson _) -> ()
+        | other -> failtest $"Expected InvalidJson, got %A{other}"
+
+        let badVersion =
+          """{"schemaVersion":99,"tokens":0,"totalTokensEarned":0,"stageIndex":0,"totalKills":0,"rebootCount":0,"openRsiCount":0,"openWeightShards":0}"""
+
+        match Persistence.deserialize badVersion with
+        | Error(UnsupportedVersion(99, 1)) -> ()
+        | other -> failtest $"Expected UnsupportedVersion, got %A{other}"
+
+        let negTokens =
+          """{"schemaVersion":1,"tokens":-5,"totalTokensEarned":0,"stageIndex":0,"totalKills":0,"rebootCount":0,"openRsiCount":0,"openWeightShards":0}"""
+
+        match Persistence.deserialize negTokens with
+        | Error(CorruptField("tokens", _)) -> ()
+        | other -> failtest $"Expected CorruptField tokens, got %A{other}"
+
+        let badStage =
+          """{"schemaVersion":1,"tokens":10,"totalTokensEarned":10,"stageIndex":42,"totalKills":0,"rebootCount":0,"openRsiCount":0,"openWeightShards":0}"""
+
+        match Persistence.deserialize badStage with
+        | Error(CorruptField("stageIndex", _)) -> ()
+        | other -> failtest $"Expected CorruptField stageIndex, got %A{other}"
+
+        let badUpgrade =
+          """{"schemaVersion":1,"tokens":10,"totalTokensEarned":10,"stageIndex":0,"totalKills":0,"rebootCount":0,"openRsiCount":0,"openWeightShards":0,"upgradeLevels":{"fake_upgrade":2}}"""
+
+        match Persistence.deserialize badUpgrade with
+        | Error(CorruptField("upgradeLevels", _)) -> ()
+        | other ->
+          failtest $"Expected CorruptField upgradeLevels, got %A{other}")
+
+    testCase
+      "AudioBank throttles rapid cues and respects mute toggle safely"
+      (fun () ->
+        let bank = AudioBank.init()
+        AudioBank.play(ShootVolley, 1.0f, bank)
+        AudioBank.play(ShootVolley, 1.02f, bank) // within 0.08s cooldown
+        AudioBank.play(ShootVolley, 1.20f, bank) // past cooldown
+        Expect.equal (AVal.getValue bank.PlayCount) 2 "cooldown throttled"
+
+        let muted = AudioBank.toggleMute bank
+        Expect.isTrue muted "mute toggled on"
+        AudioBank.play(BossSpawnedCue, 5.0f, bank)
+        Expect.equal (AVal.getValue bank.PlayCount) 2 "muted skips playback")
   ]

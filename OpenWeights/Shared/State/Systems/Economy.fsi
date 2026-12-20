@@ -23,3 +23,17 @@ module Economy =
   val tryPurchase:
     upgradeId: UpgradeId * model: EconomyModel ->
       Result<EconomyEvent list, PurchaseError>
+
+  val resetForPrestige: model: EconomyModel -> unit
+
+  val restore:
+    tokens: float<Tokens> *
+    totalTokensEarned: float<Tokens> *
+    upgrades: (UpgradeId * int<Level>)[] *
+    languages: LanguageId[] *
+    model: EconomyModel ->
+      unit
+
+  val snapshotUpgrades: model: EconomyModel -> (UpgradeId * int<Level>)[]
+
+  val snapshotLanguages: model: EconomyModel -> LanguageId[]

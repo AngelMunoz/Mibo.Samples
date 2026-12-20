@@ -63,3 +63,65 @@ module Economy =
             model.UnlockedLanguages |> CMap.addOrUpdate hero true
             Ok [ UpgradePurchased(upgradeId, nextLevel); HeroRecruited hero ]
           | _ -> Ok [ UpgradePurchased(upgradeId, nextLevel) ]
+
+  let resetForPrestige(model: EconomyModel) : unit =
+    model.Tokens.Set 0.0<Tokens>
+
+    for def in Catalog.upgrades do
+      model.UpgradeLevels |> CMap.remove def.Id
+
+    for lang in Catalog.languages do
+      if lang.Id = FSharp then
+        model.UnlockedLanguages |> CMap.addOrUpdate FSharp true
+      else
+        model.UnlockedLanguages |> CMap.remove lang.Id
+
+  let restore
+    (
+      tokens: float<Tokens>,
+      totalTokensEarned: float<Tokens>,
+      upgrades: (UpgradeId * int<Level>)[],
+      languages: LanguageId[],
+      model: EconomyModel
+    ) : unit =
+    model.Tokens.Set(max 0.0<Tokens> tokens)
+    model.TotalTokensEarned.Set(max 0.0<Tokens> totalTokensEarned)
+
+    for def in Catalog.upgrades do
+      model.UpgradeLevels |> CMap.remove def.Id
+
+    for id, lvl in upgrades do
+      if int lvl > 0 then
+        model.UpgradeLevels |> CMap.addOrUpdate id lvl
+
+    for lang in Catalog.languages do
+      model.UnlockedLanguages |> CMap.remove lang.Id
+
+    model.UnlockedLanguages |> CMap.addOrUpdate FSharp true
+
+    for langId in languages do
+      model.UnlockedLanguages |> CMap.addOrUpdate langId true
+
+  let snapshotUpgrades(model: EconomyModel) : (UpgradeId * int<Level>)[] =
+    let list = ResizeArray<UpgradeId * int<Level>>()
+
+    for def in Catalog.upgrades do
+      let lvl = levelOf(def.Id, model)
+
+      if int lvl > 0 then
+        list.Add(def.Id, lvl)
+
+    list.ToArray()
+
+  let snapshotLanguages(model: EconomyModel) : LanguageId[] =
+    let list = ResizeArray<LanguageId>()
+
+    for lang in Catalog.languages do
+      match CMap.tryGetValue lang.Id model.UnlockedLanguages with
+      | ValueSome true -> list.Add lang.Id
+      | _ -> ()
+
+    if not(list.Contains FSharp) then
+      list.Insert(0, FSharp)
+
+    list.ToArray()

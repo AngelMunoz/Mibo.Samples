@@ -6,6 +6,7 @@ open OpenWeights.State.Systems
 type WorldConfig = {
   StartingTokens: float<Tokens>
   InitialStageIndex: int<StageIdx>
+  SavePath: string
 }
 
 module WorldConfig =
@@ -19,11 +20,14 @@ type State = {
   Stamina: StaminaModel
   Debuffs: DebuffsModel
   Effects: EffectsModel
+  Prestige: PrestigeModel
+  Audio: AudioBank
   Movement: PartyMovementModel
   Projections: Projections
   Arena: cval<ArenaLayout>
   Elapsed: cval<float32>
   StatusBanner: cval<string>
+  SavePath: string
 }
 
 [<Sealed>]
