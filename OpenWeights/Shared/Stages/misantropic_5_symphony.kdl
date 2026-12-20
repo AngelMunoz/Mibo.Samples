@@ -1,0 +1,41 @@
+// misantropic_5_symphony.kdl - Stage 5 (Tier 3): Grand Hall of Symphony (Symphony)
+// Sweeping 44x44 amphitheater with outer barrier rings and resonant conduits.
+
+map 44 44 {
+    layer backdrop {
+        fill floor
+        border conduit
+        generate 2 2 40 40 pattern
+        fillRect 6 6 32 32 floor
+        fillRect 10 10 24 24 pattern
+        fillRect 17 17 10 10 conduit
+    }
+
+    layer arena {
+        edge_gate x=22 y=0
+        edge_gate x=22 y=43
+        edge_gate x=0 y=22
+        edge_gate x=43 y=22
+        edge_gate x=10 y=0
+        edge_gate x=34 y=0
+        edge_gate x=10 y=43
+        edge_gate x=34 y=43
+
+        pillar x=11 y=11
+        pillar x=32 y=11
+        pillar x=11 y=32
+        pillar x=32 y=32
+        pillar x=16 y=16
+        pillar x=27 y=16
+        pillar x=16 y=27
+        pillar x=27 y=27
+
+        barrier_strip x=14 y=21
+        barrier_strip x=29 y=21
+        barrier_strip x=21 y=12
+        barrier_strip x=21 y=30
+
+        hero_pad x=20 y=20
+        boss_gate x=28 y=20
+    }
+}

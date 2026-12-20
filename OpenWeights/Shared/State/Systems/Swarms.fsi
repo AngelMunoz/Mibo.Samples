@@ -39,10 +39,10 @@ type SwarmsModel =
 module Swarms =
 
   [<Literal>]
-  val MaxEnemies: int = 28
+  val MaxEnemies: int = 140
 
   [<Literal>]
-  val SpawnInterval: float32 = 1.05f
+  val SpawnInterval: float32 = 0.62f
 
   [<Literal>]
   val EnemyHitRadius: float32 = 0.58f

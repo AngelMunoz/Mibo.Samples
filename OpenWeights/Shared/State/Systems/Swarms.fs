@@ -42,8 +42,10 @@ type SwarmHitArgs = {
 }
 
 type SwarmsModel(?stageIndex: int<StageIdx>, ?initialBossMaxHp: float<Damage>) =
-  member val Entries = ResizeArray<EnemyEntry>(32)
-  member val Shards = ResizeArray<ShardEntry>(48)
+  member val Entries = ResizeArray<EnemyEntry>(160)
+  member val Shards = ResizeArray<ShardEntry>(96)
+  member val GridHead = Array.create 576 -1
+  member val GridNext = Array.create 160 -1
   member val NextEnemyId = 1 with get, set
   member val SpawnCursor = 0 with get, set
   member val SpawnTimer = 0.2f with get, set
@@ -67,10 +69,16 @@ type SwarmsModel(?stageIndex: int<StageIdx>, ?initialBossMaxHp: float<Damage>) =
 module Swarms =
 
   [<Literal>]
-  let MaxEnemies = 28
+  let MaxEnemies = 140
 
   [<Literal>]
-  let SpawnInterval = 1.05f
+  let SpawnInterval = 0.62f
+
+  [<Literal>]
+  let GridDim = 24
+
+  [<Literal>]
+  let GridCellSize = 2.0f
 
   [<Literal>]
   let EnemyHitRadius = 0.58f
@@ -311,38 +319,51 @@ module Swarms =
 
     publishSnapshots model
 
-  let spawnFromGate
-    (kind: EnemyKind, arena: ArenaLayout, stage: StageDef, model: SwarmsModel)
-    : unit =
+  let spawnNearPartyOrGate
+    (
+      kind: EnemyKind,
+      partyPos: Vector2,
+      arena: ArenaLayout,
+      stage: StageDef,
+      model: SwarmsModel
+    ) : unit =
+    let arenaSize = Vector2(float32 arena.Width, float32 arena.Height)
+
     let pos =
       match kind with
-      | StageBoss -> IsoMath.cellCenter arena.BossAnchorCell
+      | StageBoss ->
+        let angle = float32 model.SpawnCursor * 1.37f
+        let offset = Vector2(MathF.Cos angle * 8.5f, MathF.Sin angle * 8.5f)
+        IsoMath.clampToArena(partyPos + offset, arenaSize, 2.5f)
       | SwarmChaser
       | SwarmShield ->
-        if arena.SpawnGateCells.Length = 0 then
-          Vector2(float32 arena.Width - 1.5f, float32 arena.Height * 0.5f)
-        else
-          let idx = model.SpawnCursor % arena.SpawnGateCells.Length
-          model.SpawnCursor <- model.SpawnCursor + 1
-          IsoMath.cellCenter arena.SpawnGateCells[idx]
+        let angle = float32 model.SpawnCursor * 2.39996f // golden-angle spread
+        let radius = 9.5f + float32(model.SpawnCursor % 4) * 1.3f
+        model.SpawnCursor <- model.SpawnCursor + 1
+
+        let raw =
+          partyPos + Vector2(MathF.Cos angle * radius, MathF.Sin angle * radius)
+
+        let clamped = IsoMath.clampToArena(raw, arenaSize, 1.2f)
+        IsoMath.resolveObstacles(clamped, 0.55f, arena.Arena)
 
     let hp, speed, drain, reward =
       match kind with
       | SwarmChaser ->
         stage.BaseEnemyHp * 0.42,
-        1.95f,
+        1.95f + float32 stage.Tier * 0.14f,
         9.0<Stamina / Seconds>,
         stage.TokenReward * 0.45
       | SwarmShield ->
-        stage.BaseEnemyHp * 0.85,
-        1.25f,
+        stage.BaseEnemyHp * 0.90,
+        1.28f + float32 stage.Tier * 0.08f,
         13.0<Stamina / Seconds>,
-        stage.TokenReward * 0.75
+        stage.TokenReward * 0.78
       | StageBoss ->
-        stage.BaseEnemyHp * 4.5,
-        1.08f,
+        stage.BaseEnemyHp * 5.2,
+        1.12f + float32 stage.Tier * 0.08f,
         24.0<Stamina / Seconds>,
-        stage.TokenReward * 3.5
+        stage.TokenReward * 4.2
 
     let id = model.NextEnemyId
     model.NextEnemyId <- id + 1
@@ -368,49 +389,88 @@ module Swarms =
 
     let events = ResizeArray<SwarmEvent>()
 
-    // Spawn edge swarms continuously until stage is cleared
+    // Spawn denser bursts around the party on large arenas until stage is cleared
     if not(AVal.getValue model.StageCleared) then
       model.SpawnTimer <- model.SpawnTimer - dt
 
       if model.SpawnTimer <= 0f && model.Entries.Count < MaxEnemies then
-        let kind =
-          if model.SpawnCursor % 4 = 3 then
-            SwarmShield
-          else
-            SwarmChaser
+        let burst = min (MaxEnemies - model.Entries.Count) (1 + args.Stage.Tier)
 
-        spawnFromGate(kind, args.Arena, args.Stage, model)
-        model.SpawnTimer <- SpawnInterval
+        for _ in 1..burst do
+          let kind =
+            if model.SpawnCursor % 4 = 3 then
+              SwarmShield
+            else
+              SwarmChaser
+
+          spawnNearPartyOrGate(
+            kind,
+            args.PartyPos,
+            args.Arena,
+            args.Stage,
+            model
+          )
+
+        let tierInterval =
+          max 0.34f (SpawnInterval - float32(args.Stage.Tier - 1) * 0.08f)
+
+        model.SpawnTimer <- tierInterval
 
       // Spawn the stage Boss once the swarm kill threshold is reached
       let kills = AVal.getValue model.KillsInStage
       let bossOut = AVal.getValue model.BossSpawned
 
       if not bossOut && kills >= args.Stage.KillsToBreakthrough then
-        spawnFromGate(StageBoss, args.Arena, args.Stage, model)
+        spawnNearPartyOrGate(
+          StageBoss,
+          args.PartyPos,
+          args.Arena,
+          args.Stage,
+          model
+        )
+
         model.BossSpawned.Set true
         events.Add(BossSpawned args.Stage.Index)
 
-    // Steer enemies toward the party with pairwise separation (true swarm feel)
+    // Build zero-allocation spatial hash for O(N) separation across 140+ enemies
+    let count = model.Entries.Count
+    Array.fill model.GridHead 0 model.GridHead.Length -1
+
+    for i in 0 .. count - 1 do
+      let p = model.Entries[i].Pos
+      let gx = Math.Clamp(int(p.X / GridCellSize), 0, GridDim - 1)
+      let gy = Math.Clamp(int(p.Y / GridCellSize), 0, GridDim - 1)
+      let cell = gy * GridDim + gx
+      model.GridNext[i] <- model.GridHead[cell]
+      model.GridHead[cell] <- i
+
+    // Steer enemies toward the party with spatial-hashed separation + obstacle slide
     let mutable totalDrain = 0.0<Stamina / Seconds>
 
-    for i in 0 .. model.Entries.Count - 1 do
+    for i in 0 .. count - 1 do
       let e = model.Entries[i]
       let toParty = args.PartyPos - e.Pos
       let dist = toParty.Length()
-
       let chaseDir = if dist > 0.05f then toParty / dist else Vector2.Zero
 
+      let gx = Math.Clamp(int(e.Pos.X / GridCellSize), 0, GridDim - 1)
+      let gy = Math.Clamp(int(e.Pos.Y / GridCellSize), 0, GridDim - 1)
       let mutable sep = Vector2.Zero
 
-      for j in 0 .. model.Entries.Count - 1 do
-        if i <> j then
-          let diff = e.Pos - model.Entries[j].Pos
-          let dSq = diff.LengthSquared()
+      for ny in max 0 (gy - 1) .. min (GridDim - 1) (gy + 1) do
+        for nx in max 0 (gx - 1) .. min (GridDim - 1) (gx + 1) do
+          let mutable j = model.GridHead[ny * GridDim + nx]
 
-          if dSq > 0.0001f && dSq < 0.92f then
-            let d = sqrt dSq
-            sep <- sep + (diff / d) * (0.96f - d) * 1.4f
+          while j >= 0 do
+            if i <> j then
+              let diff = e.Pos - model.Entries[j].Pos
+              let dSq = diff.LengthSquared()
+
+              if dSq > 0.0001f && dSq < 0.92f then
+                let d = sqrt dSq
+                sep <- sep + (diff / d) * (0.96f - d) * 1.4f
+
+            j <- model.GridNext[j]
 
       let desired = chaseDir + sep
 
@@ -421,7 +481,8 @@ module Swarms =
           Vector2.Zero
 
       let rawPos = e.Pos + moveDir * (e.Speed * dt)
-      let clamped = IsoMath.clampToArena(rawPos, arenaSize, 0.7f)
+      let slid = IsoMath.resolveObstacles(rawPos, 0.45f, args.Arena.Arena)
+      let clamped = IsoMath.clampToArena(slid, arenaSize, 0.7f)
 
       let screenVelX = moveDir.X - moveDir.Y
 

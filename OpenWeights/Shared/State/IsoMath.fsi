@@ -1,8 +1,17 @@
 namespace OpenWeights.State
 
 open System.Numerics
+open Mibo.Layout
 
-/// Pure 2:1 isometric projection and depth-sorting helpers.
+[<Struct>]
+type CellBounds = {
+  MinX: int
+  MaxX: int
+  MinY: int
+  MaxY: int
+}
+
+/// Pure 2:1 isometric projection, camera culling, and obstacle helpers.
 module IsoMath =
 
   [<Literal>]
@@ -27,3 +36,24 @@ module IsoMath =
   val inline depthOf: worldPos: Vector2 -> float32
 
   val inline cellCenter: cell: struct (int * int) -> Vector2
+
+  val visibleCellBounds:
+    camPos: Vector2 *
+    viewportCenter: Vector2 *
+    viewWidth: float32 *
+    viewHeight: float32 *
+    arenaWidth: int *
+    arenaHeight: int ->
+      CellBounds
+
+  val isPointVisible:
+    worldPos: Vector2 *
+    camPos: Vector2 *
+    viewportCenter: Vector2 *
+    viewWidth: float32 *
+    viewHeight: float32 *
+    padPx: float32 ->
+      bool
+
+  val resolveObstacles:
+    pos: Vector2 * radius: float32 * arena: CellGrid2D<StageTile> -> Vector2

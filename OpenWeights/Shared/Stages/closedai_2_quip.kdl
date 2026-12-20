@@ -1,0 +1,35 @@
+// closedai_2_quip.kdl - Stage 2 (Tier 1): Free-Tier Waiting Room (Quip-4o)
+// Sprawling 36x36 corporate lobby flanked by glowing fiber conduits.
+
+map 36 36 {
+    layer backdrop {
+        fill floor
+        border conduit
+        generate 2 2 32 32 pattern
+        fillRect 8 8 20 20 conduit
+        fillRect 10 10 16 16 pattern
+    }
+
+    layer arena {
+        edge_gate x=18 y=0
+        edge_gate x=18 y=35
+        edge_gate x=0 y=18
+        edge_gate x=35 y=18
+        edge_gate x=0 y=9
+        edge_gate x=35 y=9
+        edge_gate x=0 y=26
+        edge_gate x=35 y=26
+
+        pillar x=9 y=9
+        pillar x=26 y=9
+        pillar x=9 y=26
+        pillar x=26 y=26
+        pillar x=18 y=11
+        pillar x=18 y=24
+        pillar x=11 y=18
+        pillar x=24 y=18
+
+        hero_pad x=16 y=16
+        boss_gate x=24 y=16
+    }
+}

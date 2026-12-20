@@ -1,0 +1,35 @@
+// misantropic_1_couplet.kdl - Stage 1 (Tier 1): Verse Courtyard (Couplet)
+// Large 36x36 gilded courtyard with wide kiting lanes and 8 perimeter gates.
+
+map 36 36 {
+    layer backdrop {
+        fill floor
+        border conduit
+        generate 2 2 32 32 pattern
+        fillRect 14 2 8 32 floor
+        fillRect 2 14 32 8 floor
+    }
+
+    layer arena {
+        edge_gate x=18 y=0
+        edge_gate x=18 y=35
+        edge_gate x=0 y=18
+        edge_gate x=35 y=18
+        edge_gate x=8 y=0
+        edge_gate x=27 y=0
+        edge_gate x=8 y=35
+        edge_gate x=27 y=35
+
+        pillar x=10 y=10
+        pillar x=25 y=10
+        pillar x=10 y=25
+        pillar x=25 y=25
+        pillar x=14 y=14
+        pillar x=21 y=14
+        pillar x=14 y=21
+        pillar x=21 y=21
+
+        hero_pad x=16 y=16
+        boss_gate x=22 y=17
+    }
+}

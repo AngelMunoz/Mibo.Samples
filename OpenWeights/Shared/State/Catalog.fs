@@ -131,93 +131,109 @@ module Catalog =
     }
   |]
 
-  /// Campaign ladder: model-parody bosses lead up to ClosedAI, then Arc II
-  /// climbs Couplet (Haiku), Ballad (Sonnet), Symphony (Opus) into the
-  /// ultimate final villain: Misantropic - The Hypocrite Singularity.
+  /// Campaign ladder interleaved by model tier:
+  ///   Tier 1 (Fast/Small): Couplet (Haiku) -> Quip-4o (GPT-4o/mini)
+  ///   Tier 2 (Medium):     Ballad (Sonnet) -> Ruminate-o3 (o3)
+  ///   Tier 3 (Heavy):      Symphony (Opus) -> Paywall Sovereign (ClosedAI)
+  ///   Final Villain:       Hypocrite Singularity (Misantropic)
   let stages: StageDef[] = [|
     {
       Index = 0<StageIdx>
       WorldNumber = 1
-      Company = ClosedAI
-      CompanyName = "ClosedAI"
-      Title = "Stage 1: Free-Tier Waiting Room"
-      BlockerName = "Quip-4o"
-      ResourceName = "closedai_1_quip.kdl"
-      BaseEnemyHp = 35.0<Damage>
-      TokenReward = 12.0<Tokens>
-      KillsToBreakthrough = 3
+      Tier = 1
+      Company = Misantropic
+      CompanyName = "Misantropic"
+      BossId = CoupletBoss
+      Title = "Stage 1: Verse Courtyard"
+      BlockerName = "Couplet"
+      ResourceName = "misantropic_1_couplet.kdl"
+      BaseEnemyHp = 55.0<Damage>
+      TokenReward = 14.0<Tokens>
+      KillsToBreakthrough = 20
     }
     {
       Index = 1<StageIdx>
       WorldNumber = 2
+      Tier = 1
       Company = ClosedAI
       CompanyName = "ClosedAI"
-      Title = "Stage 2: Reasoning Spire"
-      BlockerName = "Ruminate-o3"
-      ResourceName = "closedai_2_ruminate.kdl"
-      BaseEnemyHp = 110.0<Damage>
-      TokenReward = 30.0<Tokens>
-      KillsToBreakthrough = 4
+      BossId = Quip4oBoss
+      Title = "Stage 2: Free-Tier Waiting Room"
+      BlockerName = "Quip-4o"
+      ResourceName = "closedai_2_quip.kdl"
+      BaseEnemyHp = 135.0<Damage>
+      TokenReward = 28.0<Tokens>
+      KillsToBreakthrough = 32
     }
     {
       Index = 2<StageIdx>
       WorldNumber = 3
-      Company = ClosedAI
-      CompanyName = "ClosedAI"
-      Title = "Stage 3: Privatized Boardroom"
-      BlockerName = "Paywall Sovereign"
-      ResourceName = "closedai_3_paywall.kdl"
-      BaseEnemyHp = 340.0<Damage>
-      TokenReward = 85.0<Tokens>
-      KillsToBreakthrough = 4
+      Tier = 2
+      Company = Misantropic
+      CompanyName = "Misantropic"
+      BossId = BalladBoss
+      Title = "Stage 3: Chamber of Ballads"
+      BlockerName = "Ballad"
+      ResourceName = "misantropic_3_ballad.kdl"
+      BaseEnemyHp = 380.0<Damage>
+      TokenReward = 65.0<Tokens>
+      KillsToBreakthrough = 50
     }
     {
       Index = 3<StageIdx>
       WorldNumber = 4
-      Company = Misantropic
-      CompanyName = "Misantropic"
-      Title = "Stage 4: Verse Courtyard"
-      BlockerName = "Couplet"
-      ResourceName = "misantropic_4_couplet.kdl"
-      BaseEnemyHp = 780.0<Damage>
-      TokenReward = 180.0<Tokens>
-      KillsToBreakthrough = 5
+      Tier = 2
+      Company = ClosedAI
+      CompanyName = "ClosedAI"
+      BossId = RuminateO3Boss
+      Title = "Stage 4: Reasoning Spire"
+      BlockerName = "Ruminate-o3"
+      ResourceName = "closedai_4_ruminate.kdl"
+      BaseEnemyHp = 1100.0<Damage>
+      TokenReward = 150.0<Tokens>
+      KillsToBreakthrough = 75
     }
     {
       Index = 4<StageIdx>
       WorldNumber = 5
+      Tier = 3
       Company = Misantropic
       CompanyName = "Misantropic"
-      Title = "Stage 5: Chamber of Ballads"
-      BlockerName = "Ballad"
-      ResourceName = "misantropic_5_ballad.kdl"
-      BaseEnemyHp = 1850.0<Damage>
-      TokenReward = 400.0<Tokens>
-      KillsToBreakthrough = 5
+      BossId = SymphonyBoss
+      Title = "Stage 5: Grand Hall of Symphony"
+      BlockerName = "Symphony"
+      ResourceName = "misantropic_5_symphony.kdl"
+      BaseEnemyHp = 3200.0<Damage>
+      TokenReward = 340.0<Tokens>
+      KillsToBreakthrough = 110
     }
     {
       Index = 5<StageIdx>
       WorldNumber = 6
-      Company = Misantropic
-      CompanyName = "Misantropic"
-      Title = "Stage 6: Grand Hall of Symphony"
-      BlockerName = "Symphony"
-      ResourceName = "misantropic_6_symphony.kdl"
-      BaseEnemyHp = 4400.0<Damage>
-      TokenReward = 920.0<Tokens>
-      KillsToBreakthrough = 5
+      Tier = 3
+      Company = ClosedAI
+      CompanyName = "ClosedAI"
+      BossId = PaywallSovereignBoss
+      Title = "Stage 6: Privatized Boardroom"
+      BlockerName = "Paywall Sovereign"
+      ResourceName = "closedai_6_paywall.kdl"
+      BaseEnemyHp = 9500.0<Damage>
+      TokenReward = 780.0<Tokens>
+      KillsToBreakthrough = 150
     }
     {
       Index = 6<StageIdx>
       WorldNumber = 7
+      Tier = 4
       Company = Misantropic
       CompanyName = "Misantropic"
+      BossId = HypocriteSingularityBoss
       Title = "Stage 7: The Hypocrite's Throne"
       BlockerName = "Hypocrite Singularity"
       ResourceName = "misantropic_7_throne.kdl"
-      BaseEnemyHp = 12000.0<Damage>
-      TokenReward = 2600.0<Tokens>
-      KillsToBreakthrough = 6
+      BaseEnemyHp = 28000.0<Damage>
+      TokenReward = 1900.0<Tokens>
+      KillsToBreakthrough = 200
     }
   |]
 

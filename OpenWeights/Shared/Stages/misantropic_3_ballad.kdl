@@ -1,0 +1,39 @@
+// misantropic_3_ballad.kdl - Stage 3 (Tier 2): Chamber of Ballads (Ballad)
+// Expansive 40x40 twin-wing library hall with central gilded spine.
+
+map 40 40 {
+    layer backdrop {
+        fill floor
+        border barrier_strip
+        generate 2 2 36 36 pattern
+        fillRect 18 2 4 36 conduit
+        fillRect 6 10 8 20 floor
+        fillRect 26 10 8 20 floor
+    }
+
+    layer arena {
+        edge_gate x=20 y=0
+        edge_gate x=20 y=39
+        edge_gate x=0 y=20
+        edge_gate x=39 y=20
+        edge_gate x=0 y=10
+        edge_gate x=39 y=10
+        edge_gate x=0 y=30
+        edge_gate x=39 y=30
+
+        pillar x=10 y=12
+        pillar x=10 y=27
+        pillar x=29 y=12
+        pillar x=29 y=27
+        pillar x=15 y=15
+        pillar x=24 y=15
+        pillar x=15 y=24
+        pillar x=24 y=24
+
+        barrier_strip x=12 y=19
+        barrier_strip x=27 y=19
+
+        hero_pad x=18 y=18
+        boss_gate x=26 y=19
+    }
+}

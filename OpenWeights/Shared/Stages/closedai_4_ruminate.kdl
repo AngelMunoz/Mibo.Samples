@@ -1,0 +1,40 @@
+// closedai_4_ruminate.kdl - Stage 4 (Tier 2): Reasoning Spire (Ruminate-o3)
+// Concentric 40x40 circuit labyrinth with wide diamond kiting lanes.
+
+map 40 40 {
+    layer backdrop {
+        fill floor
+        border conduit
+        generate 1 1 38 38 pattern
+        fillRect 6 6 28 28 conduit
+        fillRect 8 8 24 24 floor
+        fillRect 12 12 16 16 conduit
+        fillRect 14 14 12 12 pattern
+    }
+
+    layer arena {
+        edge_gate x=20 y=0
+        edge_gate x=20 y=39
+        edge_gate x=0 y=20
+        edge_gate x=39 y=20
+        edge_gate x=10 y=0
+        edge_gate x=30 y=0
+        edge_gate x=10 y=39
+        edge_gate x=30 y=39
+
+        pillar x=12 y=12
+        pillar x=27 y=12
+        pillar x=12 y=27
+        pillar x=27 y=27
+        pillar x=20 y=10
+        pillar x=20 y=29
+        pillar x=10 y=20
+        pillar x=29 y=20
+
+        barrier_strip x=16 y=11
+        barrier_strip x=23 y=27
+
+        hero_pad x=18 y=18
+        boss_gate x=25 y=14
+    }
+}
