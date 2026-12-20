@@ -957,29 +957,29 @@ module ArenaView =
 
     if frame.BossAlive then
       let bx = 420f
-      let by = 78f
+      let by = 82f
       let bw = 440f
 
       buffer
         .fillRect(
           bx - 8f,
-          by - 20f,
+          by - 22f,
           bw + 16f,
-          40f,
+          44f,
           Mibo.Color.rgb 32uy 16uy 24uy,
           layer = Layers.UiPanel
         )
         .text(
           font,
           $"BOSS: {frame.Stage.CompanyName} - {frame.Stage.BlockerName} ({int(ceil(float frame.BossHp))}/{int(ceil(float frame.BossMaxHp))})",
-          Vector2(bx, by - 16f),
-          0.9f,
+          Vector2(bx, by - 18f),
+          0.85f,
           tint = Mibo.Color.rgb 255uy 220uy 220uy,
           layer = Layers.Labels
         )
         .fillRect(
           bx,
-          by + 2f,
+          by + 4f,
           bw,
           10f,
           Mibo.Color.rgb 52uy 24uy 34uy,
@@ -987,7 +987,7 @@ module ArenaView =
         )
         .fillRect(
           bx,
-          by + 2f,
+          by + 4f,
           bw * frame.BossHpRatio,
           10f,
           Mibo.Color.rgb 240uy 68uy 96uy,
@@ -1101,7 +1101,7 @@ module ArenaView =
           font,
           $"[{card.Def.Hotkey}] {card.Def.Name} (Lv.{int card.Level})",
           Vector2(MathF.Round(cx + 10f), MathF.Round(cy + 8f)),
-          0.95f,
+          0.85f,
           tint = Mibo.Color.rgb 245uy 248uy 255uy,
           layer = Layers.Labels
         )
@@ -1109,7 +1109,7 @@ module ArenaView =
           font,
           card.Def.Subtitle,
           Vector2(MathF.Round(cx + 10f), MathF.Round(cy + 29f)),
-          0.8f,
+          0.72f,
           tint = Mibo.Color.rgb 184uy 196uy 218uy,
           layer = Layers.Labels
         )
