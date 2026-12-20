@@ -3,6 +3,7 @@ namespace OpenWeights.State.Systems
 open System
 open System.Numerics
 open Mibo.Adaptive
+open Mibo.Layout
 open OpenWeights.State
 
 [<Struct>]
@@ -10,6 +11,7 @@ type MovementTickArgs = {
   Dt: float32
   Elapsed: float32
   ArenaSize: Vector2
+  ArenaGrid: CellGrid2D<StageTile>
   NearestThreat: Vector2 voption
   NearestShard: Vector2 voption
   NearestHazard: Vector2 voption
@@ -47,23 +49,16 @@ module PartyMovement =
   let init(layout: ArenaLayout) : PartyMovementModel =
     let startPos = IsoMath.cellCenter layout.HeroAnchorCell
 
-    let arenaCenter =
-      Vector2(float32 layout.Width * 0.5f, float32 layout.Height * 0.5f)
-
     PartyMovementModel(
       position = startPos,
-      cameraPos = Vector2.Lerp(startPos, arenaCenter, 0.65f),
+      cameraPos = startPos,
       mode = ControlMode.Manual
     )
 
   let resetForLayout(layout: ArenaLayout, model: PartyMovementModel) : unit =
     let startPos = IsoMath.cellCenter layout.HeroAnchorCell
-
-    let arenaCenter =
-      Vector2(float32 layout.Width * 0.5f, float32 layout.Height * 0.5f)
-
     model.Position.Set startPos
-    model.CameraPos.Set(Vector2.Lerp(startPos, arenaCenter, 0.65f))
+    model.CameraPos.Set startPos
     model.MoveTarget.Set ValueNone
 
   let setHeldScreenDir(dir: Vector2, model: PartyMovementModel) : unit =
@@ -254,16 +249,15 @@ module PartyMovement =
               Target = ValueNone
             }
 
-    let clampedPos =
-      IsoMath.clampToArena(outcome.Position, args.ArenaSize, ArenaMargin)
+    let slidPos =
+      IsoMath.resolveObstacles(outcome.Position, 0.55f, args.ArenaGrid)
 
-    // Smooth camera tracks a weighted blend of the hero and arena center so
-    // the full bird's-eye isometric arena remains readable during movement.
-    let arenaCenter = args.ArenaSize * 0.5f
-    let desiredCam = Vector2.Lerp(clampedPos, arenaCenter, 0.55f)
+    let clampedPos = IsoMath.clampToArena(slidPos, args.ArenaSize, ArenaMargin)
+
+    // Smooth follow camera tracks the party across large 36x36-48x48 arenas.
     let curCam = AVal.getValue model.CameraPos
-    let alpha = 1f - MathF.Exp(-6.0f * dt)
-    let nextCam = Vector2.Lerp(curCam, desiredCam, alpha)
+    let alpha = 1f - MathF.Exp(-6.5f * dt)
+    let nextCam = Vector2.Lerp(curCam, clampedPos, alpha)
 
     let screenVelX = outcome.Direction.X - outcome.Direction.Y
 

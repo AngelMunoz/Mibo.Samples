@@ -1,32 +1,44 @@
-// misantropic_7_throne.kdl - Stage 7: The Hypocrite's Throne (Hypocrite Singularity)
-// Final sanctum: gilded facade cracked open over a cruciform high-stakes altar.
+// misantropic_7_throne.kdl - Stage 7 (Final): The Hypocrite's Throne (Hypocrite Singularity)
+// Massive 48x48 sanctum: gilded facade cracked open over a cruciform altar.
 
-map 14 14 {
+map 48 48 {
     layer backdrop {
         fill floor
         border barrier_strip
-        generate 1 1 12 12 pattern
-        fillRect 6 0 2 14 conduit
-        fillRect 0 6 14 2 conduit
+        generate 1 1 46 46 pattern
+        fillRect 22 0 4 48 conduit
+        fillRect 0 22 48 4 conduit
+        fillRect 14 14 20 20 pattern
+        fillRect 19 19 10 10 conduit
     }
 
     layer arena {
-        edge_gate x=6 y=0
-        edge_gate x=6 y=13
-        edge_gate x=0 y=6
-        edge_gate x=13 y=6
+        edge_gate x=24 y=0
+        edge_gate x=24 y=47
+        edge_gate x=0 y=24
+        edge_gate x=47 y=24
+        edge_gate x=10 y=0
+        edge_gate x=38 y=0
+        edge_gate x=10 y=47
+        edge_gate x=38 y=47
 
-        pillar x=4 y=4
-        pillar x=9 y=4
-        pillar x=4 y=9
-        pillar x=9 y=9
+        pillar x=12 y=12
+        pillar x=35 y=12
+        pillar x=12 y=35
+        pillar x=35 y=35
+        pillar x=18 y=18
+        pillar x=29 y=18
+        pillar x=18 y=29
+        pillar x=29 y=29
 
-        barrier_strip x=2 y=2
-        barrier_strip x=11 y=2
-        barrier_strip x=2 y=10
-        barrier_strip x=11 y=10
+        barrier_strip x=15 y=23
+        barrier_strip x=32 y=23
+        barrier_strip x=23 y=14
+        barrier_strip x=23 y=32
+        barrier_strip x=9 y=23
+        barrier_strip x=38 y=23
 
-        hero_pad x=5 y=5
-        boss_gate x=10 y=6
+        hero_pad x=22 y=22
+        boss_gate x=30 y=22
     }
 }

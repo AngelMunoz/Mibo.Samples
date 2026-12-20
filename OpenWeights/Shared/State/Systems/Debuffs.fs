@@ -59,7 +59,7 @@ module Debuffs =
     | WeeklyQuotaDepleted -> "QUOTA DEPLETED"
     | PoliteRefusalZone -> "POLITE REFUSAL"
     | ContextCompaction -> "CONTEXT COMPACTION"
-    | MaxEffortOverclock -> "MAX EFFORT"
+    | RefusalPolicy -> "REFUSAL POLICY"
     | MoralLectureAura -> "MORAL LECTURE"
     | RegulatoryCaptureField -> "REGULATORY CAPTURE"
 
@@ -70,7 +70,7 @@ module Debuffs =
     | WeeklyQuotaDepleted -> struct (245uy, 68uy, 76uy)
     | PoliteRefusalZone -> struct (240uy, 200uy, 138uy)
     | ContextCompaction -> struct (235uy, 152uy, 72uy)
-    | MaxEffortOverclock -> struct (255uy, 118uy, 52uy)
+    | RefusalPolicy -> struct (255uy, 118uy, 52uy)
     | MoralLectureAura -> struct (250uy, 208uy, 84uy)
     | RegulatoryCaptureField -> struct (218uy, 62uy, 92uy)
 
@@ -86,81 +86,81 @@ module Debuffs =
   }
 
   let specForStage(stage: StageDef, castToggle: int) : DebuffSpec =
-    match int stage.Index with
-    | 0 -> {
-        Kind = FreeTierCap
-        Radius = 1.9f
-        TelegraphSec = 1.15f
-        ActiveSec = 2.6f
-        DrainRate = 10.0<Stamina / Seconds>
-        SlowFactor = 1.0f
-        CooldownSec = 3.8f
-      }
-    | 1 -> {
-        Kind = EndlessThinkingLoop
-        Radius = 2.1f
-        TelegraphSec = 1.1f
-        ActiveSec = 2.8f
-        DrainRate = 13.0<Stamina / Seconds>
-        SlowFactor = 0.72f
-        CooldownSec = 3.4f
-      }
-    | 2 -> {
-        Kind = WeeklyQuotaDepleted
-        Radius = 2.3f
-        TelegraphSec = 1.05f
-        ActiveSec = 3.0f
-        DrainRate = 17.0<Stamina / Seconds>
-        SlowFactor = 0.85f
-        CooldownSec = 3.2f
-      }
-    | 3 -> {
+    match stage.BossId with
+    | CoupletBoss -> {
         Kind = PoliteRefusalZone
         Radius = 2.0f
-        TelegraphSec = 1.0f
+        TelegraphSec = 1.05f
         ActiveSec = 2.7f
-        DrainRate = 15.0<Stamina / Seconds>
-        SlowFactor = 0.78f
-        CooldownSec = 3.0f
+        DrainRate = 12.0<Stamina / Seconds>
+        SlowFactor = 0.80f
+        CooldownSec = 3.6f
       }
-    | 4 -> {
+    | Quip4oBoss -> {
+        Kind = FreeTierCap
+        Radius = 2.0f
+        TelegraphSec = 1.15f
+        ActiveSec = 2.6f
+        DrainRate = 14.0<Stamina / Seconds>
+        SlowFactor = 1.0f
+        CooldownSec = 3.4f
+      }
+    | BalladBoss -> {
         Kind = ContextCompaction
         Radius = 2.35f
         TelegraphSec = 1.0f
         ActiveSec = 2.9f
-        DrainRate = 19.0<Stamina / Seconds>
-        SlowFactor = 0.75f
-        CooldownSec = 2.9f
+        DrainRate = 17.0<Stamina / Seconds>
+        SlowFactor = 0.76f
+        CooldownSec = 3.1f
       }
-    | 5 -> {
-        Kind = MaxEffortOverclock
-        Radius = 2.45f
+    | RuminateO3Boss -> {
+        Kind = EndlessThinkingLoop
+        Radius = 2.25f
+        TelegraphSec = 1.1f
+        ActiveSec = 2.8f
+        DrainRate = 19.0<Stamina / Seconds>
+        SlowFactor = 0.72f
+        CooldownSec = 3.0f
+      }
+    | SymphonyBoss -> {
+        Kind = RefusalPolicy
+        Radius = 2.5f
         TelegraphSec = 0.95f
         ActiveSec = 3.1f
         DrainRate = 24.0<Stamina / Seconds>
-        SlowFactor = 0.82f
+        SlowFactor = 0.80f
         CooldownSec = 2.6f
       }
-    | _ ->
+    | PaywallSovereignBoss -> {
+        Kind = WeeklyQuotaDepleted
+        Radius = 2.45f
+        TelegraphSec = 1.0f
+        ActiveSec = 3.0f
+        DrainRate = 26.0<Stamina / Seconds>
+        SlowFactor = 0.78f
+        CooldownSec = 2.5f
+      }
+    | HypocriteSingularityBoss ->
       if castToggle % 2 = 0 then
         {
           Kind = MoralLectureAura
-          Radius = 2.8f
+          Radius = 2.9f
           TelegraphSec = 0.95f
           ActiveSec = 3.2f
-          DrainRate = 26.0<Stamina / Seconds>
+          DrainRate = 28.0<Stamina / Seconds>
           SlowFactor = 0.70f
-          CooldownSec = 2.4f
+          CooldownSec = 2.3f
         }
       else
         {
           Kind = RegulatoryCaptureField
-          Radius = 2.3f
+          Radius = 2.4f
           TelegraphSec = 0.85f
           ActiveSec = 3.0f
-          DrainRate = 30.0<Stamina / Seconds>
+          DrainRate = 32.0<Stamina / Seconds>
           SlowFactor = 0.65f
-          CooldownSec = 2.4f
+          CooldownSec = 2.3f
         }
 
   let init() : DebuffsModel = DebuffsModel()
@@ -213,8 +213,8 @@ module Debuffs =
         let target = IsoMath.clampToArena(args.PartyPos, args.ArenaSize, 1.85f)
         spawnHazard(target, spec, model)
 
-        // Stage 6+ bosses cast a staggered secondary ring for swarm pressure.
-        if int args.Stage.Index >= 5 then
+        // Tier 3+ bosses cast a staggered secondary ring for swarm pressure.
+        if args.Stage.Tier >= 3 then
           let ox = if model.CastToggle % 2 = 0 then 2.4f else -2.4f
           let oy = if model.CastToggle % 2 = 0 then -1.6f else 1.6f
           let offset = Vector2(ox, oy)

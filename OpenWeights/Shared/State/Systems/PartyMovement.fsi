@@ -2,6 +2,7 @@ namespace OpenWeights.State.Systems
 
 open System.Numerics
 open Mibo.Adaptive
+open Mibo.Layout
 open OpenWeights.State
 
 [<Struct>]
@@ -9,6 +10,7 @@ type MovementTickArgs = {
   Dt: float32
   Elapsed: float32
   ArenaSize: Vector2
+  ArenaGrid: CellGrid2D<StageTile>
   NearestThreat: Vector2 voption
   NearestShard: Vector2 voption
   NearestHazard: Vector2 voption

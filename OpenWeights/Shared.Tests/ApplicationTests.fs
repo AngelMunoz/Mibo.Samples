@@ -169,11 +169,11 @@ let tests =
           "AutoPilot moves the squad automatically")
 
     testCase
-      "full 5-language squad clears Stage 1 Boss and advances to Ruminate-o3"
+      "full 5-language squad clears Stage 1 Boss (Couplet) and advances to Quip-4o"
       (fun () ->
         let cfg = {
           WorldConfig.defaults with
-              StartingTokens = 4000.0<Tokens>
+              StartingTokens = 12000.0<Tokens>
         }
 
         let state, runner = mkRunner cfg
@@ -183,33 +183,37 @@ let tests =
           Application.buyUpgrade(RecruitGSharp, state) |> ignore
           Application.buyUpgrade(RecruitMew, state) |> ignore
           Application.buyUpgrade(RecruitOly, state) |> ignore
-          Application.buyUpgrade(NativeAot, state) |> ignore
-          Application.buyUpgrade(SpanZeroAlloc, state) |> ignore)
+
+          for _ in 1..4 do
+            Application.buyUpgrade(NativeAot, state) |> ignore
+
+          for _ in 1..3 do
+            Application.buyUpgrade(SpanZeroAlloc, state) |> ignore)
 
         let mutable frame = runner.Step(TimeSpan.FromSeconds 0.016)
         Expect.equal frame.ActiveHeroes.Length 5 "all 5 .NET languages active"
 
         let mutable steps = 0
 
-        while not frame.CanBreakthrough && steps < 400 do
+        while not frame.CanBreakthrough && steps < 900 do
           frame <- runner.Step(TimeSpan.FromSeconds 0.05)
           steps <- steps + 1
 
-        Expect.isTrue frame.CanBreakthrough "squad defeats Quip-4o boss"
+        Expect.isTrue frame.CanBreakthrough "squad defeats Couplet boss"
 
         runner.Post(fun () -> Application.breakthroughStage state)
         let stage2 = runner.Step(TimeSpan.FromSeconds 0.016)
 
         Expect.equal
           stage2.Stage.BlockerName
-          "Ruminate-o3"
-          "advanced to Stage 2 (Ruminate-o3)")
+          "Quip-4o"
+          "advanced to Stage 2 (Quip-4o)")
 
     testCase
       "boss debuff telegraphs then activates with stamina drain and slow"
       (fun () ->
         let model = Debuffs.init()
-        let stage = Catalog.stageAt 1<StageIdx> // Ruminate-o3 (Endless Thinking Loop, slows)
+        let stage = Catalog.stageAt 3<StageIdx> // Ruminate-o3 (Endless Thinking Loop, slows)
         let arenaSize = Vector2(14f, 14f)
         let partyPos = Vector2(7f, 7f)
 

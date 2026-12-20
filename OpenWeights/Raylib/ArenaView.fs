@@ -131,19 +131,17 @@ module ArenaView =
     match stage.Company, kind with
     | ClosedAI, SwarmChaser -> "openweights/enemies/closedai_chaser.png"
     | ClosedAI, SwarmShield -> "openweights/enemies/closedai_shield.png"
-    | ClosedAI, StageBoss ->
-      match int stage.Index with
-      | 0 -> "openweights/enemies/boss_quip.png"
-      | 1 -> "openweights/enemies/boss_ruminate.png"
-      | _ -> "openweights/enemies/boss_closedai.png"
     | Misantropic, SwarmChaser -> "openweights/enemies/misantropic_chaser.png"
     | Misantropic, SwarmShield -> "openweights/enemies/misantropic_shield.png"
-    | Misantropic, StageBoss ->
-      match int stage.Index with
-      | 3 -> "openweights/enemies/boss_couplet.png"
-      | 4 -> "openweights/enemies/boss_ballad.png"
-      | 5 -> "openweights/enemies/boss_symphony.png"
-      | _ -> "openweights/enemies/boss_misantropic.png"
+    | _, StageBoss ->
+      match stage.BossId with
+      | CoupletBoss -> "openweights/enemies/boss_couplet.png"
+      | Quip4oBoss -> "openweights/enemies/boss_quip.png"
+      | BalladBoss -> "openweights/enemies/boss_ballad.png"
+      | RuminateO3Boss -> "openweights/enemies/boss_ruminate.png"
+      | SymphonyBoss -> "openweights/enemies/boss_symphony.png"
+      | PaywallSovereignBoss -> "openweights/enemies/boss_closedai.png"
+      | HypocriteSingularityBoss -> "openweights/enemies/boss_misantropic.png"
 
   let fillQuad(args: QuadArgs, buffer: RenderBuffer2D) : unit =
     buffer
@@ -223,10 +221,10 @@ module ArenaView =
     Mibo.Color.rgb r g b
 
   let depthLayer(worldPos: Vector2) : int<RenderLayer> =
-    let raw = int(MathF.Round(IsoMath.depthOf worldPos * 10f))
+    let raw = int(MathF.Round(IsoMath.depthOf worldPos * 8f))
 
     LanguagePrimitives.Int32WithMeasure<RenderLayer>(
-      int Layers.EntitiesBase + Math.Clamp(raw, 0, 800)
+      int Layers.EntitiesBase + Math.Clamp(raw, 0, 820)
     )
 
   let drawDiamondOutline
@@ -305,13 +303,23 @@ module ArenaView =
     let company = frame.Stage.Company
     let grid = frame.Arena.Backdrop
 
+    let bounds =
+      IsoMath.visibleCellBounds(
+        frame.CameraPos,
+        viewportCenter,
+        1280f,
+        598f,
+        grid.Width,
+        grid.Height
+      )
+
     let lineCol =
       match company with
       | ClosedAI -> Mibo.Color.rgb 24uy 30uy 44uy
       | Misantropic -> Mibo.Color.rgb 48uy 36uy 34uy
 
-    for y in 0 .. grid.Height - 1 do
-      for x in 0 .. grid.Width - 1 do
+    for y in bounds.MinY .. bounds.MaxY do
+      for x in bounds.MinX .. bounds.MaxX do
         let tile =
           match CellGrid2D.get x y grid with
           | ValueSome t -> t
@@ -355,8 +363,18 @@ module ArenaView =
     let company = frame.Stage.Company
     let arena = frame.Arena.Arena
 
-    for y in 0 .. arena.Height - 1 do
-      for x in 0 .. arena.Width - 1 do
+    let bounds =
+      IsoMath.visibleCellBounds(
+        frame.CameraPos,
+        viewportCenter,
+        1280f,
+        598f,
+        arena.Width,
+        arena.Height
+      )
+
+    for y in bounds.MinY .. bounds.MaxY do
+      for x in bounds.MinX .. bounds.MaxX do
         match CellGrid2D.get x y arena with
         | ValueSome HeroPad ->
           let center =
@@ -421,60 +439,70 @@ module ArenaView =
 
   let drawHazards(frame: Frame.RenderFrame, buffer: RenderBuffer2D) : unit =
     for hz in frame.Hazards do
-      let center =
-        IsoMath.worldToScreen(hz.Pos, frame.CameraPos, viewportCenter)
-
-      let struct (r, g, b) = Debuffs.rgbOf hz.Kind
-      let rx = hz.Radius * hw * 0.92f
-      let ry = hz.Radius * hh * 0.92f
-
-      if hz.IsActive then
-        let pulse = 0.72f + 0.28f * MathF.Sin(frame.Elapsed * 10f)
-        let alpha = byte(Math.Clamp(82f * pulse, 28f, 110f))
-
-        buffer
-          .fillEllipse(
-            int center.X,
-            int center.Y,
-            rx,
-            ry,
-            { R = r; G = g; B = b; A = alpha },
-            layer = Layers.GroundMarker
-          )
-          .drop()
-
-        drawDiamondOutline(
-          {
-            Center = center
-            Scale = hz.Radius * 0.9f
-            Color = { R = r; G = g; B = b; A = 215uy }
-            Layer = Layers.GroundMarker
-          },
-          buffer
+      if
+        IsoMath.isPointVisible(
+          hz.Pos,
+          frame.CameraPos,
+          viewportCenter,
+          1280f,
+          620f,
+          140f
         )
-      else
-        let fillAlpha = byte(Math.Clamp(22f + hz.Progress * 46f, 18f, 72f))
+      then
+        let center =
+          IsoMath.worldToScreen(hz.Pos, frame.CameraPos, viewportCenter)
 
-        buffer
-          .fillEllipse(
-            int center.X,
-            int center.Y,
-            rx * hz.Progress,
-            ry * hz.Progress,
-            { R = r; G = g; B = b; A = fillAlpha },
-            layer = Layers.GroundMarker
-          )
-          .drop()
+        let struct (r, g, b) = Debuffs.rgbOf hz.Kind
+        let rx = hz.Radius * hw * 0.92f
+        let ry = hz.Radius * hh * 0.92f
 
-        drawDiamondOutline(
-          {
-            Center = center
-            Scale = hz.Radius * 0.9f
-            Color = { R = r; G = g; B = b; A = 165uy }
-            Layer = Layers.GroundMarker
-          },
+        if hz.IsActive then
+          let pulse = 0.72f + 0.28f * MathF.Sin(frame.Elapsed * 10f)
+          let alpha = byte(Math.Clamp(82f * pulse, 28f, 110f))
+
           buffer
-        )
+            .fillEllipse(
+              int center.X,
+              int center.Y,
+              rx,
+              ry,
+              { R = r; G = g; B = b; A = alpha },
+              layer = Layers.GroundMarker
+            )
+            .drop()
+
+          drawDiamondOutline(
+            {
+              Center = center
+              Scale = hz.Radius * 0.9f
+              Color = { R = r; G = g; B = b; A = 215uy }
+              Layer = Layers.GroundMarker
+            },
+            buffer
+          )
+        else
+          let fillAlpha = byte(Math.Clamp(22f + hz.Progress * 46f, 18f, 72f))
+
+          buffer
+            .fillEllipse(
+              int center.X,
+              int center.Y,
+              rx * hz.Progress,
+              ry * hz.Progress,
+              { R = r; G = g; B = b; A = fillAlpha },
+              layer = Layers.GroundMarker
+            )
+            .drop()
+
+          drawDiamondOutline(
+            {
+              Center = center
+              Scale = hz.Radius * 0.9f
+              Color = { R = r; G = g; B = b; A = 165uy }
+              Layer = Layers.GroundMarker
+            },
+            buffer
+          )
 
   let drawParticles(frame: Frame.RenderFrame, buffer: RenderBuffer2D) : unit =
     for p in frame.Particles do
@@ -558,33 +586,43 @@ module ArenaView =
 
   let drawTokenShards(frame: Frame.RenderFrame, buffer: RenderBuffer2D) : unit =
     for shard in frame.TokenShards do
-      let ground =
-        IsoMath.worldToScreen(shard.Pos, frame.CameraPos, viewportCenter)
+      if
+        IsoMath.isPointVisible(
+          shard.Pos,
+          frame.CameraPos,
+          viewportCenter,
+          1280f,
+          620f,
+          40f
+        )
+      then
+        let ground =
+          IsoMath.worldToScreen(shard.Pos, frame.CameraPos, viewportCenter)
 
-      let hover = 4f + MathF.Sin(frame.Elapsed * 6f + shard.Age * 5f) * 3f
-      let c = Vector2(ground.X, ground.Y - hover)
+        let hover = 4f + MathF.Sin(frame.Elapsed * 6f + shard.Age * 5f) * 3f
+        let c = Vector2(ground.X, ground.Y - hover)
 
-      buffer.fillEllipse(
-        int ground.X,
-        int ground.Y,
-        7f,
-        3.5f,
-        { R = 0uy; G = 0uy; B = 0uy; A = 110uy },
-        layer = Layers.Shadows
-      )
-      |> ignore
+        buffer.fillEllipse(
+          int ground.X,
+          int ground.Y,
+          7f,
+          3.5f,
+          { R = 0uy; G = 0uy; B = 0uy; A = 110uy },
+          layer = Layers.Shadows
+        )
+        |> ignore
 
-      fillQuad(
-        {
-          A = Vector2(c.X, c.Y - 9f)
-          B = Vector2(c.X - 7f, c.Y)
-          C = Vector2(c.X, c.Y + 9f)
-          D = Vector2(c.X + 7f, c.Y)
-          Color = Mibo.Color.rgb 250uy 216uy 88uy
-          Layer = depthLayer shard.Pos
-        },
-        buffer
-      )
+        fillQuad(
+          {
+            A = Vector2(c.X, c.Y - 9f)
+            B = Vector2(c.X - 7f, c.Y)
+            C = Vector2(c.X, c.Y + 9f)
+            D = Vector2(c.X + 7f, c.Y)
+            Color = Mibo.Color.rgb 250uy 216uy 88uy
+            Layer = depthLayer shard.Pos
+          },
+          buffer
+        )
 
   let formationOffsets: Vector2[] = [|
     Vector2(0f, 0f)
@@ -677,11 +715,14 @@ module ArenaView =
       match e.Kind with
       | StageBoss ->
         let sz =
-          match int frame.Stage.Index with
-          | 0 -> 118f
-          | 1 -> 136f
-          | 2 -> 154f
-          | _ -> 146f
+          match frame.Stage.BossId with
+          | CoupletBoss -> 118f
+          | Quip4oBoss -> 124f
+          | BalladBoss -> 136f
+          | RuminateO3Boss -> 140f
+          | SymphonyBoss -> 150f
+          | PaywallSovereignBoss -> 158f
+          | HypocriteSingularityBoss -> 166f
 
         sz, 44f, 150uy, sz + 14f
       | SwarmShield -> 68f, 20f, 120uy, 72f
@@ -1165,6 +1206,88 @@ module ArenaView =
       )
       .drop()
 
+  let drawMinimap(frame: Frame.RenderFrame, buffer: RenderBuffer2D) : unit =
+    let mapSize = 112f
+    let mx = 1148f
+    let my = 80f
+    let w = max 1f (float32 frame.Arena.Width)
+    let h = max 1f (float32 frame.Arena.Height)
+    let sx = mapSize / w
+    let sy = mapSize / h
+
+    buffer
+      .fillRect(
+        mx - 4f,
+        my - 4f,
+        mapSize + 8f,
+        mapSize + 8f,
+        {
+          R = 10uy
+          G = 13uy
+          B = 22uy
+          A = 210uy
+        },
+        layer = Layers.UiPanel
+      )
+      .rectOutline(
+        mx - 4f,
+        my - 4f,
+        mapSize + 8f,
+        mapSize + 8f,
+        Mibo.Color.rgb 70uy 118uy 156uy,
+        thickness = 1.2f,
+        layer = Layers.UiPanel
+      )
+      .drop()
+
+    for gate in frame.Arena.SpawnGateCells do
+      let struct (gx, gy) = gate
+
+      buffer
+        .fillRect(
+          mx + float32 gx * sx - 1.5f,
+          my + float32 gy * sy - 1.5f,
+          3f,
+          3f,
+          Mibo.Color.rgb 168uy 52uy 78uy,
+          layer = Layers.UiPanel
+        )
+        .drop()
+
+    for e in frame.Enemies do
+      let ex = mx + e.Pos.X * sx
+      let ey = my + e.Pos.Y * sy
+
+      let sz, col =
+        match e.Kind with
+        | StageBoss -> 5f, Mibo.Color.rgb 255uy 210uy 72uy
+        | _ -> 2.4f, Mibo.Color.rgb 235uy 76uy 92uy
+
+      buffer
+        .fillRect(
+          ex - sz * 0.5f,
+          ey - sz * 0.5f,
+          sz,
+          sz,
+          col,
+          layer = Layers.Labels
+        )
+        .drop()
+
+    let px = mx + frame.PartyPos.X * sx
+    let py = my + frame.PartyPos.Y * sy
+
+    buffer
+      .fillRect(
+        px - 2.5f,
+        py - 2.5f,
+        5f,
+        5f,
+        Mibo.Color.rgb 72uy 225uy 255uy,
+        layer = Layers.Labels
+      )
+      .drop()
+
   let view
     (ctx: GameContext)
     (frame: Frame.RenderFrame)
@@ -1204,17 +1327,28 @@ module ArenaView =
       ))
 
     for e in frame.Enemies do
-      drawEnemy(
-        {
-          Enemy = e
-          Frame = frame
-          Assets = assets
-          Font = font
-        },
-        buffer
-      )
+      if
+        IsoMath.isPointVisible(
+          e.Pos,
+          frame.CameraPos,
+          viewportCenter,
+          1280f,
+          620f,
+          120f
+        )
+      then
+        drawEnemy(
+          {
+            Enemy = e
+            Frame = frame
+            Assets = assets
+            Font = font
+          },
+          buffer
+        )
 
     drawProjectilesAndBeams(frame, buffer)
     drawParticles(frame, buffer)
     drawFloatingTexts(frame, font, buffer)
     drawHud(frame, font, buffer)
+    drawMinimap(frame, buffer)

@@ -493,6 +493,7 @@ module Application =
           Dt = dt32
           Elapsed = elapsed
           ArenaSize = arenaSize
+          ArenaGrid = layout.Arena
           NearestThreat = nearestThreat
           NearestShard = nearestShard
           NearestHazard = nearestHazard

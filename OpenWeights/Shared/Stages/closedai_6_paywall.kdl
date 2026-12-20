@@ -1,0 +1,38 @@
+// closedai_6_paywall.kdl - Stage 6 (Tier 3): Privatized Boardroom (Paywall Sovereign)
+// 44x44 executive fortress guarded by red paywall turnstile barricades.
+
+map 44 44 {
+    layer backdrop {
+        fill floor
+        border barrier_strip
+        generate 2 2 40 40 pattern
+        fillRect 2 20 40 4 conduit
+        fillRect 20 2 4 40 conduit
+    }
+
+    layer arena {
+        edge_gate x=10 y=0
+        edge_gate x=33 y=0
+        edge_gate x=10 y=43
+        edge_gate x=33 y=43
+        edge_gate x=0 y=10
+        edge_gate x=0 y=33
+        edge_gate x=43 y=10
+        edge_gate x=43 y=33
+
+        barrier_strip x=13 y=14
+        barrier_strip x=30 y=14
+        barrier_strip x=13 y=28
+        barrier_strip x=30 y=28
+        barrier_strip x=17 y=19
+        barrier_strip x=26 y=23
+
+        pillar x=9 y=21
+        pillar x=34 y=21
+        pillar x=21 y=9
+        pillar x=21 y=34
+
+        hero_pad x=20 y=20
+        boss_gate x=29 y=21
+    }
+}

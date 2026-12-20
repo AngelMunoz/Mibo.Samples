@@ -35,6 +35,16 @@ type CompanyId =
   | Misantropic
 
 [<Struct>]
+type BossId =
+  | CoupletBoss
+  | Quip4oBoss
+  | BalladBoss
+  | RuminateO3Boss
+  | SymphonyBoss
+  | PaywallSovereignBoss
+  | HypocriteSingularityBoss
+
+[<Struct>]
 type ControlMode =
   | Manual
   | AutoPilot
@@ -100,8 +110,10 @@ type UpgradeDef = {
 type StageDef = {
   Index: int<StageIdx>
   WorldNumber: int
+  Tier: int
   Company: CompanyId
   CompanyName: string
+  BossId: BossId
   Title: string
   BlockerName: string
   ResourceName: string
@@ -190,7 +202,7 @@ type DebuffKind =
   | WeeklyQuotaDepleted
   | PoliteRefusalZone
   | ContextCompaction
-  | MaxEffortOverclock
+  | RefusalPolicy
   | MoralLectureAura
   | RegulatoryCaptureField
 
