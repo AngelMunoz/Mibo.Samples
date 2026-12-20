@@ -116,6 +116,12 @@ module Input =
               posting.Post(fun () ->
                 Application.moveToScreenPos(pos, cell.Value)
                 Application.manualStrike cell.Value)
+            else
+              let pos = delta.Position
+
+              posting.Post(fun () ->
+                Application.tryBuyUpgradeAtScreenPos(pos, cell.Value)
+                |> ignore)
 
           if delta.Buttons.Released |> Array.contains MouseButtonCode.Left then
             moveState.LeftMouseHeld <- false

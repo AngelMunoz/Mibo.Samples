@@ -33,6 +33,10 @@
     <Compile Include="State\Systems\Swarms.fs" />
     <Compile Include="State\Systems\Projectiles.fsi" />
     <Compile Include="State\Systems\Projectiles.fs" />
+    <Compile Include="State\Systems\Debuffs.fsi" />
+    <Compile Include="State\Systems\Debuffs.fs" />
+    <Compile Include="State\Systems\Effects.fsi" />
+    <Compile Include="State\Systems\Effects.fs" />
     <Compile Include="State\Systems\PartyMovement.fsi" />
     <Compile Include="State\Systems\PartyMovement.fs" />
     <Compile Include="State\Projections.fsi" />

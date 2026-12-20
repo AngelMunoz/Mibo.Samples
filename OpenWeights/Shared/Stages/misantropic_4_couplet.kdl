@@ -1,0 +1,26 @@
+// misantropic_4_couplet.kdl - Stage 4: Verse Courtyard (Couplet)
+// Rhythmic gilded courtyard divided by symmetric reading columns.
+
+map 14 14 {
+    layer backdrop {
+        fill floor
+        border conduit
+        generate 1 1 12 12 pattern
+        fillRect 5 1 4 12 floor
+    }
+
+    layer arena {
+        edge_gate x=6 y=0
+        edge_gate x=6 y=13
+        edge_gate x=0 y=4
+        edge_gate x=13 y=9
+
+        pillar x=3 y=5
+        pillar x=10 y=5
+        pillar x=3 y=8
+        pillar x=10 y=8
+
+        hero_pad x=5 y=5
+        boss_gate x=11 y=5
+    }
+}

@@ -19,6 +19,8 @@ type State = {
   Swarms: SwarmsModel
   Projectiles: ProjectilesModel
   Stamina: StaminaModel
+  Debuffs: DebuffsModel
+  Effects: EffectsModel
   Movement: PartyMovementModel
   Projections: Projections
   Arena: cval<ArenaLayout>
@@ -41,6 +43,8 @@ module State =
       let swarms = Swarms.init stage
       let projectiles = Projectiles.init()
       let stamina = Stamina.init()
+      let debuffs = Debuffs.init()
+      let effects = Effects.init()
       let movement = PartyMovement.init layout
       let projections = Projections(economy, swarms, stamina)
 
@@ -49,11 +53,13 @@ module State =
         Swarms = swarms
         Projectiles = projectiles
         Stamina = stamina
+        Debuffs = debuffs
+        Effects = effects
         Movement = movement
         Projections = projections
         Arena = CVal.create layout
         Elapsed = CVal.create 0f
         StatusBanner =
           CVal.create
-            "Arrows/WASD/Click: Move (2.5s -> Auto) | TAB: Auto | SPACE: Volley | 1-8: Upgrades | ENTER: Next"
+            "Arrows/WASD/Click: Move (2.5s -> Auto) | TAB: Auto | SPACE: Volley | Click or 1-8: Upgrades | ENTER: Next"
       })

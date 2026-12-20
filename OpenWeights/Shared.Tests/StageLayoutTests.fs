@@ -7,12 +7,12 @@ open OpenWeights.State
 let tests =
   testList "StageLayout & IsoMath" [
     testCase
-      "world1_closedai.kdl loads 14x14 arena and 4 edge spawn gates"
+      "closedai_1_quip.kdl loads 14x14 arena and 4 edge spawn gates"
       (fun () ->
         let stage = Catalog.stageAt 0<StageIdx>
 
         match StageLayout.loadStage stage with
-        | Error err -> failtest $"Expected world1 KDL to load, got %A{err}"
+        | Error err -> failtest $"Expected closedai_1 KDL to load, got %A{err}"
         | Ok layout ->
           Expect.equal layout.Width 14 "grid width"
           Expect.equal layout.Height 14 "grid height"
@@ -25,9 +25,16 @@ let tests =
           Expect.equal layout.ObstacleCells.Length 4 "four atrium pillars")
 
     testCase
-      "all 7 campaign stages load cleanly from ClosedAI to Misantropic"
+      "all 7 campaign stages load unique KDL arenas from ClosedAI to Misantropic"
       (fun () ->
         Expect.equal Catalog.stages.Length 7 "7 campaign stages"
+
+        let uniqueMaps =
+          Catalog.stages
+          |> Array.map(fun s -> s.ResourceName)
+          |> Array.distinct
+
+        Expect.equal uniqueMaps.Length 7 "each stage has a distinct KDL map"
 
         Expect.equal
           (Catalog.stageAt 0<StageIdx>).BlockerName

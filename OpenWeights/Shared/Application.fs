@@ -20,8 +20,34 @@ module Application =
         state.Swarms.TotalKills.UpdateTo total |> ignore
         Swarms.spawnShard(pos, reward, state.Swarms)
 
+        Effects.spawnBurst(
+          {
+            Pos = pos
+            Count = if isBoss then 16 else 8
+            Rgb =
+              if isBoss then
+                struct (255uy, 210uy, 92uy)
+              else
+                struct (245uy, 108uy, 128uy)
+            Speed = if isBoss then 4.2f else 2.8f
+            SizePx = if isBoss then 6.5f else 4.5f
+          },
+          state.Effects
+        )
+
+        Effects.spawnText(
+          {
+            Pos = pos
+            Text = $"+{int reward} tok"
+            Rgb = struct (255uy, 232uy, 118uy)
+            StartHeightPx = if isBoss then 76f else 46f
+          },
+          state.Effects
+        )
+
         if isBoss then
           state.Swarms.StageCleared.UpdateTo true |> ignore
+          Debuffs.clear state.Debuffs
           let maxStam = AVal.getValue state.Projections.MaxStamina
           Stamina.restoreFull(maxStam, state.Stamina)
           let stage = AVal.getValue state.Projections.CurrentStage
@@ -36,7 +62,20 @@ module Application =
           $"BOSS: {stage.CompanyName} - {stage.BlockerName} entered the arena!"
         |> ignore
       | StageCleared _ -> ()
-      | ShardCollected amount -> Economy.earnTokens(amount, state.Economy)
+      | ShardCollected amount ->
+        Economy.earnTokens(amount, state.Economy)
+        let partyPos = AVal.getValue state.Movement.Position
+
+        Effects.spawnBurst(
+          {
+            Pos = partyPos
+            Count = 5
+            Rgb = struct (255uy, 224uy, 96uy)
+            Speed = 2.0f
+            SizePx = 3.5f
+          },
+          state.Effects
+        )
       | StageAdvanced newIdx ->
         let nextStage = Catalog.stageAt newIdx
 
@@ -45,6 +84,8 @@ module Application =
           state.Arena.UpdateTo layout |> ignore
           PartyMovement.resetForLayout(layout, state.Movement)
           Projectiles.clear state.Projectiles
+          Debuffs.clear state.Debuffs
+          Effects.clear state.Effects
           let maxStam = AVal.getValue state.Projections.MaxStamina
           Stamina.restoreFull(maxStam, state.Stamina)
 
@@ -56,6 +97,33 @@ module Application =
             $"Stage load error for {nextStage.Title}: %A{err}"
           |> ignore
 
+  let handleDebuffEvents(state: State, events: DebuffEvent list) : unit =
+    for ev in events do
+      match ev with
+      | HazardActivated(pos, kind) ->
+        let rgb = Debuffs.rgbOf kind
+
+        Effects.spawnBurst(
+          {
+            Pos = pos
+            Count = 10
+            Rgb = rgb
+            Speed = 3.1f
+            SizePx = 4.5f
+          },
+          state.Effects
+        )
+
+        Effects.spawnText(
+          {
+            Pos = pos
+            Text = Debuffs.labelOf kind
+            Rgb = rgb
+            StartHeightPx = 96f
+          },
+          state.Effects
+        )
+
   let handleStaminaEvents(state: State, events: StaminaEvent list) : unit =
     for ev in events do
       match ev with
@@ -63,10 +131,22 @@ module Application =
         let stage = AVal.getValue state.Projections.CurrentStage
         let maxStam = AVal.getValue state.Projections.MaxStamina
         let layout = AVal.getValue state.Arena
+        let partyPos = AVal.getValue state.Movement.Position
         let reboots = Stamina.softReboot(maxStam, state.Stamina)
         Swarms.resetWave(stage, state.Swarms)
         Projectiles.clear state.Projectiles
+        Debuffs.clear state.Debuffs
         PartyMovement.resetForLayout(layout, state.Movement)
+
+        Effects.spawnText(
+          {
+            Pos = partyPos
+            Text = $"REBOOT #{reboots}"
+            Rgb = struct (255uy, 108uy, 132uy)
+            StartHeightPx = 68f
+          },
+          state.Effects
+        )
 
         state.StatusBanner.UpdateTo
           $"ThreadPool Exhausted! Soft Reboot #{reboots} - kept all Tokens, Upgrades & Heroes."
@@ -108,6 +188,17 @@ module Application =
         },
         state.Swarms,
         state.Projectiles
+      )
+
+      Effects.spawnBurst(
+        {
+          Pos = origin
+          Count = 6
+          Rgb = struct (95uy, 215uy, 255uy)
+          Speed = 3.2f
+          SizePx = 4.0f
+        },
+        state.Effects
       ))
     |> ignore
 
@@ -162,6 +253,14 @@ module Application =
 
     outcome
 
+  let tryBuyUpgradeAtScreenPos(screenPos: Vector2, state: State) : bool =
+    match UpgradeTray.tryHitCardIndex screenPos Catalog.upgrades.Length with
+    | ValueSome idx ->
+      let def = Catalog.upgrades[idx]
+      buyUpgrade(def.Id, state) |> ignore
+      true
+    | ValueNone -> false
+
   let breakthroughStage(state: State) : unit =
     Transaction.run(fun () ->
       let events = Swarms.tryAdvanceStage state.Swarms
@@ -193,6 +292,7 @@ module Application =
 
     let mutable swarmEvents: SwarmEvent list = []
     let mutable projEvents: SwarmEvent list = []
+    let mutable debuffEvents: DebuffEvent list = []
     let mutable staminaEvents: StaminaEvent list = []
 
     Transaction.run(fun () ->
@@ -206,6 +306,11 @@ module Application =
 
       let nearestShard = Swarms.tryFindNearestShardPos(partyPos, state.Swarms)
 
+      let nearestHazard =
+        Debuffs.tryFindNearestHazardPos(partyPos, 4.0f, state.Debuffs)
+
+      let moveSpeedMult = AVal.getValue state.Debuffs.MoveSpeedMultiplier
+
       PartyMovement.tick(
         {
           Dt = dt32
@@ -213,6 +318,8 @@ module Application =
           ArenaSize = arenaSize
           NearestThreat = nearestThreat
           NearestShard = nearestShard
+          NearestHazard = nearestHazard
+          MoveSpeedMultiplier = moveSpeedMult
         },
         state.Movement
       )
@@ -248,7 +355,25 @@ module Application =
       if not(List.isEmpty projEvents) then
         Swarms.compactDeadAndPublish state.Swarms
 
-      let rawDrain = AVal.getValue state.Swarms.ContactDrainRate
+      let bossAlive = AVal.getValue state.Swarms.CurrentBossAlive
+
+      debuffEvents <-
+        Debuffs.tick(
+          {
+            Dt = dt32
+            PartyPos = updatedPartyPos
+            ArenaSize = arenaSize
+            Stage = stage
+            BossAlive = bossAlive
+          },
+          state.Debuffs
+        )
+
+      Effects.tick(dt32, state.Effects)
+
+      let rawDrain =
+        AVal.getValue state.Swarms.ContactDrainRate
+        + AVal.getValue state.Debuffs.DrainPerSec
 
       staminaEvents <-
         Stamina.tick(
@@ -265,12 +390,14 @@ module Application =
     if
       not(List.isEmpty swarmEvents)
       || not(List.isEmpty projEvents)
+      || not(List.isEmpty debuffEvents)
       || not(List.isEmpty staminaEvents)
     then
       ctx.Intents.post(fun () ->
         Transaction.run(fun () ->
           handleSwarmEvents(state, swarmEvents)
           handleSwarmEvents(state, projEvents)
+          handleDebuffEvents(state, debuffEvents)
           handleStaminaEvents(state, staminaEvents))
         |> ignore)
 

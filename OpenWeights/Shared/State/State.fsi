@@ -17,6 +17,8 @@ type State = {
   Swarms: SwarmsModel
   Projectiles: ProjectilesModel
   Stamina: StaminaModel
+  Debuffs: DebuffsModel
+  Effects: EffectsModel
   Movement: PartyMovementModel
   Projections: Projections
   Arena: cval<ArenaLayout>

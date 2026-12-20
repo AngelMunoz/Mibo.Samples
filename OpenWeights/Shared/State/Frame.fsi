@@ -38,6 +38,10 @@ module Frame =
     Projectiles: ProjectileView[]
     Beams: BeamArcView[]
     TokenShards: TokenShardView[]
+    Hazards: HazardZoneView[]
+    ActiveDebuffName: string voption
+    Particles: ParticleView[]
+    FloatingTexts: FloatingTextView[]
     ActiveHeroes: LanguageDef[]
     UpgradeCards: UpgradeCardSnapshot[]
     StatusBanner: string

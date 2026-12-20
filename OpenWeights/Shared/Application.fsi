@@ -23,6 +23,8 @@ module Application =
   val buyUpgrade:
     upgradeId: UpgradeId * state: State -> Result<unit, PurchaseError>
 
+  val tryBuyUpgradeAtScreenPos: screenPos: Vector2 * state: State -> bool
+
   val breakthroughStage: state: State -> unit
 
   val init:

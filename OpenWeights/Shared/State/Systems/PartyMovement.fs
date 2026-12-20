@@ -12,6 +12,8 @@ type MovementTickArgs = {
   ArenaSize: Vector2
   NearestThreat: Vector2 voption
   NearestShard: Vector2 voption
+  NearestHazard: Vector2 voption
+  MoveSpeedMultiplier: float32
 }
 
 type PartyMovementModel() =
@@ -135,7 +137,19 @@ module PartyMovement =
           Vector2.Zero
       | ValueNone -> Vector2.Zero
 
-    let blended = orbit + kiteBias + shardBias
+    let hazardBias =
+      match args.NearestHazard with
+      | ValueSome hz ->
+        let away = currentPos - hz
+        let dist = away.Length()
+
+        if dist > 0.001f && dist < 3.4f then
+          Vector2.Normalize away * ((3.4f - dist) * 1.45f)
+        else
+          Vector2.Zero
+      | ValueNone -> Vector2.Zero
+
+    let blended = orbit + kiteBias + shardBias + hazardBias
     IsoMath.clampToArena(blended, args.ArenaSize, ArenaMargin)
 
   [<Struct>]
@@ -187,12 +201,16 @@ module PartyMovement =
 
     let hasHeld = heldScreen.LengthSquared() > 0.0001f
 
+    let speedMult = max 0.4f (min 1.5f args.MoveSpeedMultiplier)
+    let moveStep = MoveSpeed * speedMult * dt
+    let autoStep = AutoSpeed * speedMult * dt
+
     let outcome =
       if hasHeld then
         let worldDir = IsoMath.screenDirToWorldDir heldScreen
 
         {
-          Position = pos + worldDir * (MoveSpeed * dt)
+          Position = pos + worldDir * moveStep
           Direction = worldDir
           Mode = ControlMode.Manual
           IdleTimer = 0f
@@ -201,7 +219,7 @@ module PartyMovement =
       else
         match targetOpt with
         | ValueSome target ->
-          let step = stepToward(pos, target, MoveSpeed * dt)
+          let step = stepToward(pos, target, moveStep)
 
           {
             Position = step.Position
@@ -222,7 +240,7 @@ module PartyMovement =
           match mode with
           | AutoPilot ->
             let waypoint = computeAutoWaypoint(args, pos)
-            let step = stepToward(pos, waypoint, AutoSpeed * dt)
+            let step = stepToward(pos, waypoint, autoStep)
 
             {
               Position = step.Position

@@ -11,6 +11,8 @@ type MovementTickArgs = {
   ArenaSize: Vector2
   NearestThreat: Vector2 voption
   NearestShard: Vector2 voption
+  NearestHazard: Vector2 voption
+  MoveSpeedMultiplier: float32
 }
 
 type PartyMovementModel =

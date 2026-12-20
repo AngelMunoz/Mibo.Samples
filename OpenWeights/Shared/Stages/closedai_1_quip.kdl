@@ -1,0 +1,25 @@
+// closedai_1_quip.kdl - Stage 1: Free-Tier Waiting Room (Quip-4o)
+// Airy corporate lobby with wide kiting lanes and 4 cardinal turnstile gates.
+
+map 14 14 {
+    layer backdrop {
+        fill floor
+        border conduit
+        generate 2 2 10 10 pattern
+    }
+
+    layer arena {
+        edge_gate x=6 y=0
+        edge_gate x=6 y=13
+        edge_gate x=0 y=6
+        edge_gate x=13 y=6
+
+        pillar x=3 y=3
+        pillar x=10 y=3
+        pillar x=3 y=10
+        pillar x=10 y=10
+
+        hero_pad x=5 y=5
+        boss_gate x=10 y=6
+    }
+}
