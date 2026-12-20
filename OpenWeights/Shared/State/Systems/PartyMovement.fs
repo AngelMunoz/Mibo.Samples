@@ -112,40 +112,40 @@ module PartyMovement =
         )
 
       let kiteBias =
-        match args.NearestThreat with
-        | ValueSome threat ->
+        args.NearestThreat
+        |> ValueOption.map(fun threat ->
           let away = currentPos - threat
           let dist = away.Length()
 
           if dist > 0.001f && dist < 3.6f then
             Vector2.Normalize away * ((3.6f - dist) * 0.85f)
           else
-            Vector2.Zero
-        | ValueNone -> Vector2.Zero
+            Vector2.Zero)
+        |> ValueOption.defaultValue Vector2.Zero
 
       let shardBias =
-        match args.NearestShard with
-        | ValueSome shard ->
+        args.NearestShard
+        |> ValueOption.map(fun shard ->
           let toShard = shard - currentPos
           let dist = toShard.Length()
 
           if dist > 0.05f && dist < 4.5f then
             Vector2.Normalize toShard * 1.1f
           else
-            Vector2.Zero
-        | ValueNone -> Vector2.Zero
+            Vector2.Zero)
+        |> ValueOption.defaultValue Vector2.Zero
 
       let hazardBias =
-        match args.NearestHazard with
-        | ValueSome hz ->
+        args.NearestHazard
+        |> ValueOption.map(fun hz ->
           let away = currentPos - hz
           let dist = away.Length()
 
           if dist > 0.001f && dist < 3.4f then
             Vector2.Normalize away * ((3.4f - dist) * 1.45f)
           else
-            Vector2.Zero
-        | ValueNone -> Vector2.Zero
+            Vector2.Zero)
+        |> ValueOption.defaultValue Vector2.Zero
 
       let blended = orbit + kiteBias + shardBias + hazardBias
       IsoMath.clampToArena(blended, args.ArenaSize, ArenaMargin)

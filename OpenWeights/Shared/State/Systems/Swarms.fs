@@ -234,9 +234,8 @@ module Swarms =
   let tryFindNearestEnemyPos
     (origin: Vector2, maxRange: float32, model: SwarmsModel)
     : Vector2 voption =
-    match tryFindNearestEnemy(origin, maxRange, model) with
-    | ValueSome idx -> ValueSome model.Entries[idx].Pos
-    | ValueNone -> ValueNone
+    tryFindNearestEnemy(origin, maxRange, model)
+    |> ValueOption.map(fun idx -> model.Entries[idx].Pos)
 
   let query(model: SwarmsModel) : SwarmQuery = {
     EnemyCount = fun () -> enemyCount model

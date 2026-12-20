@@ -36,45 +36,67 @@ module Economy =
       model.Tokens.Set(current + amount)
       model.TotalTokensEarned.Set(total + amount)
 
+  [<Struct>]
+  type PurchaseCtx = {
+    Model: EconomyModel
+    Def: UpgradeDef
+    CurrentLevel: int<Level>
+    Cost: float<Tokens>
+    Available: float<Tokens>
+  }
+
+  let checkHeroUnlocked(ctx: PurchaseCtx) : Result<PurchaseCtx, PurchaseError> =
+    match ctx.Def.Scope with
+    | GlobalUpgrade -> Ok ctx
+    | LanguageUpgrade owner ->
+      match CMap.tryGetValue owner ctx.Model.UnlockedLanguages with
+      | ValueSome true -> Ok ctx
+      | _ -> Error(HeroLocked owner)
+
+  let checkBelowMax(ctx: PurchaseCtx) : Result<PurchaseCtx, PurchaseError> =
+    if ctx.CurrentLevel >= ctx.Def.MaxLevel then
+      Error(MaxLevelReached ctx.Def.Id)
+    else
+      Ok ctx
+
+  let checkAffordable(ctx: PurchaseCtx) : Result<PurchaseCtx, PurchaseError> =
+    if ctx.Available < ctx.Cost then
+      Error(InsufficientTokens(ctx.Cost, ctx.Available))
+    else
+      Ok ctx
+
+  let applyPurchase(ctx: PurchaseCtx) : EconomyEvent list =
+    let nextLevel =
+      LanguagePrimitives.Int32WithMeasure<Level>(int ctx.CurrentLevel + 1)
+
+    ctx.Model.Tokens.Set(ctx.Available - ctx.Cost)
+    ctx.Model.UpgradeLevels |> CMap.addOrUpdate ctx.Def.Id nextLevel
+
+    match ctx.Def.Effect with
+    | RecruitHero(hero, _) ->
+      ctx.Model.UnlockedLanguages |> CMap.addOrUpdate hero true
+      [ UpgradePurchased(ctx.Def.Id, nextLevel); HeroRecruited hero ]
+    | _ -> [ UpgradePurchased(ctx.Def.Id, nextLevel) ]
+
   let tryPurchase
     (upgradeId: UpgradeId, model: EconomyModel)
     : Result<EconomyEvent list, PurchaseError> =
-    match Catalog.tryFindUpgrade upgradeId with
-    | ValueNone -> Error(UnknownUpgrade upgradeId)
-    | ValueSome def ->
-      let heroLocked =
-        match def.Scope with
-        | GlobalUpgrade -> ValueNone
-        | LanguageUpgrade owner ->
-          match CMap.tryGetValue owner model.UnlockedLanguages with
-          | ValueSome true -> ValueNone
-          | _ -> ValueSome owner
+    Catalog.tryFindUpgrade upgradeId
+    |> ValueOption.map(fun def ->
+      let currentLevel = levelOf(upgradeId, model)
 
-      match heroLocked with
-      | ValueSome reqHero -> Error(HeroLocked reqHero)
-      | ValueNone ->
-        let currentLevel = levelOf(upgradeId, model)
-
-        if currentLevel >= def.MaxLevel then
-          Error(MaxLevelReached upgradeId)
-        else
-          let cost = costFor(def, currentLevel)
-          let available = AVal.getValue model.Tokens
-
-          if available < cost then
-            Error(InsufficientTokens(cost, available))
-          else
-            let nextLevel =
-              LanguagePrimitives.Int32WithMeasure<Level>(int currentLevel + 1)
-
-            model.Tokens.Set(available - cost)
-            model.UpgradeLevels |> CMap.addOrUpdate upgradeId nextLevel
-
-            match def.Effect with
-            | RecruitHero(hero, _) ->
-              model.UnlockedLanguages |> CMap.addOrUpdate hero true
-              Ok [ UpgradePurchased(upgradeId, nextLevel); HeroRecruited hero ]
-            | _ -> Ok [ UpgradePurchased(upgradeId, nextLevel) ]
+      Ok {
+        Model = model
+        Def = def
+        CurrentLevel = currentLevel
+        Cost = costFor(def, currentLevel)
+        Available = AVal.getValue model.Tokens
+      })
+    |> ValueOption.defaultValue(Error(UnknownUpgrade upgradeId))
+    |> Result.bind checkHeroUnlocked
+    |> Result.bind checkBelowMax
+    |> Result.bind checkAffordable
+    |> Result.map applyPurchase
 
   let resetForPrestige(model: EconomyModel) : unit =
     model.Tokens.Set 0.0<Tokens>
