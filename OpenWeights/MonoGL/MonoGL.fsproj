@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <AssemblyName>OpenWeights.MonoGL</AssemblyName>
+    <RootNamespace>OpenWeights.MonoGameHost</RootNamespace>
+    <RollForward>Major</RollForward>
+    <PublishReadyToRun>false</PublishReadyToRun>
+    <TieredCompilation>false</TieredCompilation>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <IsPackable>false</IsPackable>
+    <MonoGamePlatform>DesktopGL</MonoGamePlatform>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\MonoDX12\ArenaView.fsi">
+      <Link>ArenaView.fsi</Link>
+    </Compile>
+    <Compile Include="..\MonoDX12\ArenaView.fs">
+      <Link>ArenaView.fs</Link>
+    </Compile>
+    <Compile Include="..\MonoDX12\Program.fs">
+      <Link>Program.fs</Link>
+    </Compile>
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Shared\Shared.fsproj" />
+    <ProjectReference Include="..\..\Mibo\src\Mibo.MonoGame.Adaptive\Mibo.MonoGame.Adaptive.fsproj" />
+    <PackageReference Include="MonoGame.Framework.DesktopGL" />
+  </ItemGroup>
+
+  <Import Project="..\Content\BuildContent.targets" />
+</Project>
