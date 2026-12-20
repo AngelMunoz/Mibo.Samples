@@ -15,6 +15,7 @@ type SoundCue =
   | SoftRebootCue
   | StageClearedCue
   | PrestigeRsiCue
+  | SkillCastCue
 
 [<Sealed>]
 type AudioBank() =
@@ -31,6 +32,9 @@ type AudioBank() =
 
 module AudioBank =
 
+  [<Literal>]
+  let AmbientMusicKey = "ow_ambient"
+
   let keyFor(cue: SoundCue) : string =
     match cue with
     | ShootVolley -> "ow_shoot"
@@ -42,6 +46,7 @@ module AudioBank =
     | SoftRebootCue -> "ow_reboot"
     | StageClearedCue -> "ow_clear"
     | PrestigeRsiCue -> "ow_prestige"
+    | SkillCastCue -> "ow_skill"
 
   let cooldownFor(cue: SoundCue) : float32 =
     match cue with
@@ -50,6 +55,7 @@ module AudioBank =
     | ShardPickupCue -> 0.06f
     | UpgradeBoughtCue -> 0.05f
     | HazardActivatedCue -> 0.25f
+    | SkillCastCue -> 0.15f
     | BossSpawnedCue
     | SoftRebootCue
     | StageClearedCue
@@ -59,6 +65,10 @@ module AudioBank =
 
   let attach(audio: IAudio, bank: AudioBank) : unit =
     bank.Service <- ValueSome audio
+    audio.SetMusicVolume 0.22f
+    audio.PlayMusic AmbientMusicKey
+    let muted = AVal.getValue bank.Muted
+    audio.SetMasterVolume(if muted then 0f else 1f)
 
   let toggleMute(bank: AudioBank) : bool =
     let next = not(AVal.getValue bank.Muted)

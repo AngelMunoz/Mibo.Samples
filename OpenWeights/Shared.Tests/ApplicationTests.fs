@@ -803,4 +803,83 @@ let tests =
         finally
           if System.IO.File.Exists tmpSave then
             System.IO.File.Delete tmpSave)
+
+    testCase
+      "Auto-Advance uses a slow fade-out before advancing and fades back in"
+      (fun () ->
+        let state, runner = mkRunner WorldConfig.defaults
+
+        runner.Post(fun () ->
+          Application.toggleAutoAdvance state
+
+          Transaction.run(fun () -> state.Swarms.StageCleared.Set true)
+          |> ignore)
+
+        let early = runner.Step(TimeSpan.FromSeconds 0.05)
+        Expect.equal (int early.Stage.Index) 0 "does not jump immediately"
+
+        let mutable mid = early
+
+        for _ in 1..10 do
+          mid <- runner.Step(TimeSpan.FromSeconds 0.05)
+
+        Expect.equal (int mid.Stage.Index) 0 "still fading out at 0.55s"
+        Expect.isGreaterThan mid.TransitionAlpha 0.25f "fade-out alpha rises"
+
+        let mutable advanced = mid
+
+        for _ in 1..20 do
+          advanced <- runner.Step(TimeSpan.FromSeconds 0.05)
+
+        Expect.equal (int advanced.Stage.Index) 1 "advanced after fade-out"
+
+        let mutable settled = advanced
+
+        for _ in 1..25 do
+          settled <- runner.Step(TimeSpan.FromSeconds 0.05)
+
+        Expect.floatClose
+          Accuracy.medium
+          (float settled.TransitionAlpha)
+          0.0
+          "fade-in returns alpha to 0")
+
+    testCase
+      "Mew CrescentBarrage and Oly DirectIlLance obey unlocks and cast waves"
+      (fun () ->
+        let cfg = {
+          WorldConfig.defaults with
+              StartingTokens = 5000.0<Tokens>
+        }
+
+        let state, runner = mkRunner cfg
+        let _ = runner.Step(TimeSpan.FromSeconds 0.016)
+        let mutable mewLocked = true
+        let mutable olyLocked = true
+        let mutable mewCast = false
+        let mutable olyCast = false
+
+        runner.Post(fun () ->
+          mewLocked <- not(Application.castSkill(CrescentBarrage, state))
+          olyLocked <- not(Application.castSkill(DirectIlLance, state))
+          Application.buyUpgrade(RecruitMew, state) |> ignore
+          Application.buyUpgrade(RecruitOly, state) |> ignore)
+
+        let _ = runner.Step(TimeSpan.FromSeconds 0.016)
+
+        runner.Post(fun () ->
+          mewCast <- Application.castSkill(CrescentBarrage, state)
+          olyCast <- Application.castSkill(DirectIlLance, state))
+
+        let after = runner.Step(TimeSpan.FromSeconds 0.016)
+        Expect.isTrue mewLocked "CrescentBarrage locked before Mew"
+        Expect.isTrue olyLocked "DirectIlLance locked before Oly"
+        Expect.isTrue mewCast "CrescentBarrage casts after recruiting Mew"
+        Expect.isTrue olyCast "DirectIlLance casts after recruiting Oly"
+        Expect.equal after.SkillSlots.Length 6 "six skill slots published"
+
+        Expect.isGreaterThanOrEqual
+          after.SkillWaves.Length
+          2
+          "two waves active")
   ]

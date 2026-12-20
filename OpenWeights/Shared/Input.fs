@@ -132,6 +132,12 @@ module Input =
               | KeyCode.F ->
                 posting.Post(fun () ->
                   Application.castSkill(ReactiveCascade, cell.Value) |> ignore)
+              | KeyCode.X ->
+                posting.Post(fun () ->
+                  Application.castSkill(CrescentBarrage, cell.Value) |> ignore)
+              | KeyCode.C ->
+                posting.Post(fun () ->
+                  Application.castSkill(DirectIlLance, cell.Value) |> ignore)
               | KeyCode.F1 ->
                 posting.Post(fun () ->
                   Application.setTrayTab(GlobalTab, cell.Value))

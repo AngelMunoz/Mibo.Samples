@@ -14,6 +14,7 @@ type SoundCue =
   | SoftRebootCue
   | StageClearedCue
   | PrestigeRsiCue
+  | SkillCastCue
 
 [<Sealed>]
 type AudioBank =
@@ -22,6 +23,9 @@ type AudioBank =
   member PlayCount: cval<int>
 
 module AudioBank =
+  [<Literal>]
+  val AmbientMusicKey: string = "ow_ambient"
+
   val keyFor: cue: SoundCue -> string
   val init: unit -> AudioBank
   val attach: audio: IAudio * bank: AudioBank -> unit

@@ -127,6 +127,8 @@ module Application =
         Automation.setPolicy(ManualOnly, state.Automation)
         Automation.setTab(GlobalTab, state.Automation)
         state.Automation.AutoAdvance.Set false
+        state.TransitionAlpha.Set 0f
+        state.TransitionPhase.Set 0
 
         state.StatusBanner.Set "Progress wiped! Fresh start on Stage 1.")
       |> ignore)
@@ -577,7 +579,7 @@ module Application =
       | ValueSome effect ->
         castOk <- true
         state.Swarms.AttackPulse.Set 1f
-        AudioBank.play(StageClearedCue, elapsed, state.Audio)
+        AudioBank.play(SkillCastCue, elapsed, state.Audio)
 
         match effect with
         | PurgeHazardsAndHeal(fraction, pos) ->
@@ -845,11 +847,49 @@ module Application =
       ctx.Intents.post(fun () -> buyUpgrade(upgradeId, state) |> ignore)
     | ValueNone -> ()
 
-    if
-      AVal.getValue state.Automation.AutoAdvance
-      && AVal.getValue state.Projections.CanBreakthrough
-    then
-      ctx.Intents.post(fun () -> breakthroughStage state)
+    // Slow fade-out -> stage advance -> slow fade-in for Auto-Advance so boss
+    // defeat VFX and clear banners stay visible before jumping stages.
+    let autoAdvance = AVal.getValue state.Automation.AutoAdvance
+    let canBreak = AVal.getValue state.Projections.CanBreakthrough
+    let fadePhase = AVal.getValue state.TransitionPhase
+    let fadeAlpha = AVal.getValue state.TransitionAlpha
+
+    match fadePhase with
+    | 0 ->
+      if autoAdvance && canBreak then
+        Transaction.run(fun () ->
+          state.TransitionPhase.Set 1
+          state.TransitionAlpha.Set 0f)
+        |> ignore
+    | 1 ->
+      if not autoAdvance || not canBreak then
+        Transaction.run(fun () ->
+          state.TransitionPhase.Set 0
+          state.TransitionAlpha.Set 0f)
+        |> ignore
+      else
+        let nextAlpha = min 1f (fadeAlpha + dt32 / 1.1f)
+
+        if nextAlpha >= 1f then
+          ctx.Intents.post(fun () ->
+            Transaction.run(fun () ->
+              let events = Swarms.tryAdvanceStage state.Swarms
+              handleSwarmEvents(state, events)
+              state.TransitionAlpha.Set 1f
+              state.TransitionPhase.Set 2)
+            |> ignore)
+        else
+          Transaction.run(fun () -> state.TransitionAlpha.Set nextAlpha)
+          |> ignore
+    | _ ->
+      let nextAlpha = max 0f (fadeAlpha - dt32 / 0.85f)
+
+      Transaction.run(fun () ->
+        state.TransitionAlpha.Set nextAlpha
+
+        if nextAlpha <= 0f then
+          state.TransitionPhase.Set 0)
+      |> ignore
 
   let program
     (boot: AdaptiveFrameContext -> unit)

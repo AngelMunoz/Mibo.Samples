@@ -53,10 +53,40 @@ let main _ =
       for p in paths do
         assets.Texture p |> Texture.filter TextureFilter.Bilinear |> ignore
 
+    let soundBank = [
+      AdaptiveRaylibProgram.Sound("ow_shoot", "openweights/audio/ow_shoot.wav")
+      AdaptiveRaylibProgram.Sound("ow_kill", "openweights/audio/ow_kill.wav")
+      AdaptiveRaylibProgram.Sound("ow_shard", "openweights/audio/ow_shard.wav")
+      AdaptiveRaylibProgram.Sound(
+        "ow_upgrade",
+        "openweights/audio/ow_upgrade.wav"
+      )
+      AdaptiveRaylibProgram.Sound("ow_skill", "openweights/audio/ow_skill.wav")
+      AdaptiveRaylibProgram.Sound(
+        "ow_hazard",
+        "openweights/audio/ow_hazard.wav"
+      )
+      AdaptiveRaylibProgram.Sound("ow_boss", "openweights/audio/ow_boss.wav")
+      AdaptiveRaylibProgram.Sound(
+        "ow_reboot",
+        "openweights/audio/ow_reboot.wav"
+      )
+      AdaptiveRaylibProgram.Sound("ow_clear", "openweights/audio/ow_clear.wav")
+      AdaptiveRaylibProgram.Sound(
+        "ow_prestige",
+        "openweights/audio/ow_prestige.wav"
+      )
+      AdaptiveRaylibProgram.Music(
+        "ow_ambient",
+        "openweights/audio/ow_ambient.ogg"
+      )
+    ]
+
     let program =
       Application.program boot (fun () -> cell.Value) (Input.subscriptions cell)
       |> AdaptiveProgram.withConfig(fun _ -> config)
       |> AdaptiveProgram.withAssetsBasePath assetsBasePath
+      |> AdaptiveRaylibProgram.withBank soundBank
       |> AdaptiveProgram.withInput
       |> AdaptiveProgram.withRenderer(fun () ->
         Renderer2D.create ArenaView.view)

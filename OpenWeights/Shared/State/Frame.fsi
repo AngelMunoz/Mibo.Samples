@@ -7,6 +7,7 @@ module Frame =
 
   type RenderFrame = {
     Elapsed: float32
+    TransitionAlpha: float32
     Tokens: float<Tokens>
     TotalDps: float<Damage / Seconds>
     ClickPower: float<Damage>

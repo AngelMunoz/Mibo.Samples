@@ -8,6 +8,7 @@ module Frame =
 
   type RenderFrame = {
     Elapsed: float32
+    TransitionAlpha: float32
     Tokens: float<Tokens>
     TotalDps: float<Damage / Seconds>
     ClickPower: float<Damage>
@@ -69,6 +70,7 @@ module Frame =
 
       {
         Elapsed = AVal.getValue state.Elapsed
+        TransitionAlpha = AVal.getValue state.TransitionAlpha
         Tokens = AVal.getValue state.Economy.Tokens
         TotalDps = AVal.getValue p.TotalDps
         ClickPower = AVal.getValue p.ClickPower
