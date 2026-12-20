@@ -1039,7 +1039,7 @@ module ArenaView =
 
     let prestigeSuffix =
       if frame.OpenWeightShards > 0 then
-        $" | Shards: {frame.OpenWeightShards} (+{frame.OpenWeightShards * 50}%%)"
+        $" | S:{frame.OpenWeightShards}"
       else
         ""
 
@@ -1058,23 +1058,23 @@ module ArenaView =
         font,
         $"OPENWEIGHTS - {frame.Stage.CompanyName} | {frame.Stage.Title}{muteSuffix}",
         Vector2(20f, 10f),
-        1.1f,
+        1.0f,
         tint = Mibo.Color.rgb 120uy 210uy 255uy,
         layer = Layers.Labels
       )
       .text(
         font,
-        $"Tokens: {int frame.Tokens} | DPS: {float frame.TotalDps:F1}/s | {progressText} | Reboots: {frame.RebootCount}{prestigeSuffix}",
+        $"Tok:{int frame.Tokens} | DPS:{float frame.TotalDps:F1}/s | {progressText} | Reb:{frame.RebootCount}{prestigeSuffix} | x{frame.TokenMultiplier:F1}",
         Vector2(20f, 36f),
-        0.95f,
+        0.88f,
         tint = Mibo.Color.rgb 235uy 240uy 248uy,
         layer = Layers.Labels
       )
       .drop()
 
-    let stamBarX = 760f
+    let stamBarX = 830f
     let stamBarY = 36f
-    let stamBarW = 290f
+    let stamBarW = 230f
 
     let stamColor =
       if frame.StaminaRatio > 0.55f then
@@ -1344,9 +1344,9 @@ module ArenaView =
       )
       .text(
         font,
-        $"AUTO: {polLabel} | {advText} | TOK x{frame.TokenMultiplier:F2}",
-        Vector2(466f, MathF.Round(UpgradeTray.TabY + 6f)),
-        0.72f,
+        $"AUTO: {polLabel} | {advText}",
+        Vector2(464f, MathF.Round(UpgradeTray.TabY + 5f)),
+        0.78f,
         tint = Mibo.Color.rgb 170uy 225uy 215uy,
         layer = Layers.Labels
       )
@@ -1391,8 +1391,8 @@ module ArenaView =
         .text(
           font,
           label,
-          Vector2(MathF.Round(sx + 6f), MathF.Round(sy + 5f)),
-          0.68f,
+          Vector2(MathF.Round(sx + 6f), MathF.Round(sy + 4f)),
+          0.74f,
           tint = Mibo.Color.rgb 240uy 248uy 255uy,
           layer = Layers.Labels
         )
@@ -1688,7 +1688,7 @@ module ArenaView =
     )
     |> ignore
 
-    buffer.setSamplerState(SamplerState.PointClamp, layer = Layers.Labels)
+    buffer.setSamplerState(SamplerState.LinearClamp, layer = Layers.Labels)
     |> ignore
 
     buffer

@@ -275,6 +275,21 @@ module Swarms =
     : unit =
     model.Shards.Add { Pos = pos; Amount = amount; Age = 0f }
 
+  /// Sweeps all dropped shards currently on the floor into ShardCollected
+  /// events without killing any remaining live enemies.
+  let collectAllShards(model: SwarmsModel) : SwarmEvent list =
+    if model.Shards.Count = 0 then
+      []
+    else
+      let events = ResizeArray<SwarmEvent>(model.Shards.Count)
+
+      for i in 0 .. model.Shards.Count - 1 do
+        events.Add(ShardCollected model.Shards[i].Amount)
+
+      model.Shards.Clear()
+      publishSnapshots model
+      Seq.toList events
+
   let applyDamageAt
     (args: SwarmHitArgs, model: SwarmsModel)
     : SwarmEvent voption =
@@ -556,7 +571,8 @@ module Swarms =
       match Catalog.nextStageIndex currentIdx with
       | ValueNone -> []
       | ValueSome nextIdx ->
+        let collected = collectAllShards model
         let nextStage = Catalog.stageAt nextIdx
         model.StageIndex.Set nextIdx
         resetWave(nextStage, model)
-        [ StageAdvanced nextIdx ]
+        collected @ [ StageAdvanced nextIdx ]

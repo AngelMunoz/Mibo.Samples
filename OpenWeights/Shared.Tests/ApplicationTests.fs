@@ -453,6 +453,136 @@ let tests =
           "expanding shockwaves queued")
 
     testCase
+      "stage advance collects dropped floor shards; Soft Reboot wipes them"
+      (fun () ->
+        let state, runner = mkRunner WorldConfig.defaults
+        let _ = runner.Step(TimeSpan.FromSeconds 0.016)
+
+        // Drop shards on the floor and mark Stage 1 cleared
+        runner.Post(fun () ->
+          Transaction.run(fun () ->
+            Swarms.spawnShard(Vector2(2f, 2f), 25.0<Tokens>, state.Swarms)
+            Swarms.spawnShard(Vector2(30f, 30f), 35.0<Tokens>, state.Swarms)
+            Swarms.compactDeadAndPublish state.Swarms
+            state.Swarms.StageCleared.Set true)
+          |> ignore)
+
+        let beforeAdv = runner.Step(TimeSpan.FromSeconds 0.016)
+        Expect.equal beforeAdv.TokenShards.Length 2 "two dropped shards"
+
+        runner.Post(fun () -> Application.breakthroughStage state)
+        let afterAdv = runner.Step(TimeSpan.FromSeconds 0.016)
+        Expect.equal (int afterAdv.Stage.Index) 1 "advanced to Stage 2"
+        Expect.equal afterAdv.TokenShards.Length 0 "floor shards swept"
+
+        Expect.equal
+          (float afterAdv.Tokens)
+          60.0
+          "both floor shards credited on advance"
+
+        // Now drop shards and force a Soft Reboot: shards must be wiped!
+        runner.Post(fun () ->
+          Transaction.run(fun () ->
+            Swarms.spawnShard(Vector2(5f, 5f), 99.0<Tokens>, state.Swarms)
+            state.Stamina.Current.Set 0.0<Stamina>
+            Application.handleStaminaEvents(state, [ StaminaExhausted ]))
+          |> ignore)
+
+        let afterReboot = runner.Step(TimeSpan.FromSeconds 0.016)
+        Expect.equal afterReboot.TokenShards.Length 0 "shards wiped on reboot"
+
+        Expect.equal
+          (float afterReboot.Tokens)
+          60.0
+          "reboot does not credit uncollected shards")
+
+    testCase
+      "Auto-Advance with RecruitFirst waits until boss HP reaches 0 before advancing"
+      (fun () ->
+        let cfg = {
+          WorldConfig.defaults with
+              StartingTokens = 600.0<Tokens>
+        }
+
+        let state, runner = mkRunner cfg
+
+        runner.Post(fun () ->
+          Application.setAutoPolicy(RecruitFirst, state)
+          Application.toggleAutoAdvance state)
+
+        let mutable frame = runner.Step(TimeSpan.FromSeconds 0.016)
+        let mutable sawBossDamagedWithoutAdvance = false
+        let mutable bossSpawnedAt = -1
+        let mutable advancedAt = -1
+
+        for step in 1..4000 do
+          if advancedAt < 0 then
+            frame <- runner.Step(TimeSpan.FromSeconds 0.05)
+
+            if int frame.Stage.Index = 0 && frame.BossAlive then
+              if bossSpawnedAt < 0 then
+                bossSpawnedAt <- step
+
+              if
+                frame.BossHp < frame.BossMaxHp && frame.BossHp > 0.0<Damage>
+              then
+                sawBossDamagedWithoutAdvance <- true
+
+            if int frame.Stage.Index = 1 then
+              advancedAt <- step
+
+        Expect.isGreaterThan bossSpawnedAt 0 "Stage 1 boss spawned"
+
+        Expect.isTrue
+          sawBossDamagedWithoutAdvance
+          "boss took damage without prematurely advancing"
+
+        Expect.isGreaterThan
+          advancedAt
+          bossSpawnedAt
+          "advanced to Stage 2 only after boss was defeated")
+
+    testCase
+      "PartyMovement FetchAllShards steers Auto-Pilot toward a distant floor shard"
+      (fun () ->
+        let stage = Catalog.stageAt 0<StageIdx>
+
+        match StageLayout.loadStage stage with
+        | Error err -> failtest $"load failed: %A{err}"
+        | Ok layout ->
+          let start = Vector2(16f, 16f)
+          let distantShard = Vector2(28f, 28f)
+
+          let model =
+            PartyMovementModel(
+              position = start,
+              cameraPos = start,
+              mode = AutoPilot
+            )
+
+          PartyMovement.tick(
+            {
+              Dt = 0.25f
+              Elapsed = 1.0f
+              ArenaSize = Vector2(float32 layout.Width, float32 layout.Height)
+              ArenaGrid = layout.Arena
+              NearestThreat = ValueNone
+              NearestShard = ValueSome distantShard
+              NearestHazard = ValueNone
+              MoveSpeedMultiplier = 1.0f
+              FetchAllShards = true
+            },
+            model
+          )
+
+          let nextPos = AVal.getValue model.Position
+
+          Expect.isLessThan
+            (Vector2.Distance(nextPos, distantShard))
+            (Vector2.Distance(start, distantShard) - 0.5f)
+            "Auto-Pilot dashes toward distant shard in FARM mode")
+
+    testCase
       "Open RSI Prestige awards shards, resets run to Stage 1, and boosts DPS and Stamina"
       (fun () ->
         let tmpSave =

@@ -7,7 +7,7 @@ open MonoGame.Framework.Content.Pipeline.Builder
 let hudFontProcessor() =
   let processor = FontDescriptionProcessor()
   processor.PremultiplyAlpha <- true
-  processor.TextureFormat <- TextureProcessorOutputFormat.Compressed
+  processor.TextureFormat <- TextureProcessorOutputFormat.Color
   processor
 
 let spriteProcessor() =

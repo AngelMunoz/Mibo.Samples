@@ -1047,7 +1047,7 @@ module ArenaView =
 
     let prestigeSuffix =
       if frame.OpenWeightShards > 0 then
-        $" | Shards: {frame.OpenWeightShards} (+{frame.OpenWeightShards * 50}%%)"
+        $" | S:{frame.OpenWeightShards}"
       else
         ""
 
@@ -1072,7 +1072,7 @@ module ArenaView =
       )
       .text(
         font,
-        $"Tokens: {int frame.Tokens} | DPS: {float frame.TotalDps:F1}/s | {progressText} | Reboots: {frame.RebootCount}{prestigeSuffix}",
+        $"Tok:{int frame.Tokens} | DPS:{float frame.TotalDps:F1}/s | {progressText} | Reb:{frame.RebootCount}{prestigeSuffix} | x{frame.TokenMultiplier:F1}",
         Vector2(20f, 36f),
         15f,
         tint = Mibo.Color.rgb 235uy 240uy 248uy,
@@ -1080,9 +1080,9 @@ module ArenaView =
       )
       .drop()
 
-    let stamBarX = 760f
+    let stamBarX = 830f
     let stamBarY = 36f
-    let stamBarW = 290f
+    let stamBarW = 230f
 
     let stamColor =
       if frame.StaminaRatio > 0.55f then
@@ -1352,8 +1352,8 @@ module ArenaView =
       )
       .text(
         font,
-        $"AUTO: {polLabel} | {advText} | TOK x{frame.TokenMultiplier:F2}",
-        Vector2(466f, UpgradeTray.TabY + 6f),
+        $"AUTO: {polLabel} | {advText}",
+        Vector2(464f, UpgradeTray.TabY + 6f),
         12f,
         tint = Mibo.Color.rgb 170uy 225uy 215uy,
         layer = Layers.Labels
