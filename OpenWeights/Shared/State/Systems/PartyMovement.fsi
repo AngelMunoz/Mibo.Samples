@@ -1,0 +1,53 @@
+namespace OpenWeights.State.Systems
+
+open System.Numerics
+open Mibo.Adaptive
+open OpenWeights.State
+
+[<Struct>]
+type MovementTickArgs = {
+  Dt: float32
+  Elapsed: float32
+  ArenaSize: Vector2
+}
+
+type PartyMovementModel =
+  new: unit -> PartyMovementModel
+  member Position: cval<Vector2> with get, set
+  member CameraPos: cval<Vector2> with get, set
+  member Facing: cval<float32> with get, set
+  member MoveTarget: cval<Vector2 voption> with get, set
+  member HeldScreenDir: cval<Vector2> with get, set
+  member IdleTimer: cval<float32> with get, set
+  member Mode: cval<ControlMode> with get, set
+  member WalkPhase: cval<float32> with get, set
+
+module PartyMovement =
+
+  [<Literal>]
+  val MoveSpeed: float32 = 4.4f
+
+  [<Literal>]
+  val AutoSpeed: float32 = 2.6f
+
+  [<Literal>]
+  val AutoMoveDelay: float32 = 2.5f
+
+  [<Literal>]
+  val ArenaMargin: float32 = 1.1f
+
+  [<Literal>]
+  val ArrivalRadius: float32 = 0.14f
+
+  val init: layout: ArenaLayout -> PartyMovementModel
+
+  val resetForLayout: layout: ArenaLayout * model: PartyMovementModel -> unit
+
+  val setHeldScreenDir: dir: Vector2 * model: PartyMovementModel -> unit
+
+  val setMoveTarget:
+    worldPos: Vector2 * arenaSize: Vector2 * model: PartyMovementModel -> unit
+
+  val toggleMode: model: PartyMovementModel -> ControlMode
+
+  val tick: args: MovementTickArgs * model: PartyMovementModel -> unit

@@ -88,6 +88,16 @@
     <Project Path="PrimitiveGallery/MonoGL/MonoGL.fsproj" />
     <Project Path="PrimitiveGallery/MonoDX11/MonoDX11.fsproj" />
   </Folder>
+  <Folder Name="/OpenWeights/">
+    <Project Path="OpenWeights/Content/OpenWeights.Content.fsproj" />
+    <Project Path="OpenWeights/Shared/Shared.fsproj" />
+    <Project Path="OpenWeights/Shared.Tests/Shared.Tests.fsproj" />
+    <Project Path="OpenWeights/Raylib/Raylib.fsproj" />
+    <Project Path="OpenWeights/MonoDX12/MonoDX12.fsproj" />
+    <Project Path="OpenWeights/MonoVK/MonoVK.fsproj" />
+    <Project Path="OpenWeights/MonoGL/MonoGL.fsproj" />
+    <Project Path="OpenWeights/MonoDX11/MonoDX11.fsproj" />
+  </Folder>
   <Project Path="PlatformerGs/PlatformerGs.gsproj" Type="f1526b4d-c1a8-4b42-b2f7-48da6f9ca033" />
   <Project Path="SpaceBattle/SpaceBattle.fsproj" />
   <Project Path="LiveMap/LiveMap.fsproj" />

@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <!-- Explicit AssemblyName and RootNamespace avoid clashing with Raylib_cs.Raylib -->
+    <AssemblyName>OpenWeights.RaylibHost</AssemblyName>
+    <RootNamespace>OpenWeights.RaylibHost</RootNamespace>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="ArenaView.fsi" />
+    <Compile Include="ArenaView.fs" />
+    <Compile Include="Program.fs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="..\..\assets\openweights\**\*">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <Link>assets\openweights\%(RecursiveDir)%(Filename)%(Extension)</Link>
+    </Content>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Shared\Shared.fsproj" />
+    <ProjectReference Include="..\..\Mibo\src\Mibo.Raylib.Adaptive\Mibo.Raylib.Adaptive.fsproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,47 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <AssemblyName>OpenWeights.Shared</AssemblyName>
+    <RootNamespace>OpenWeights</RootNamespace>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Stages\*.kdl" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="State\Domain.fsi" />
+    <Compile Include="State\Domain.fs" />
+    <Compile Include="State\IsoMath.fsi" />
+    <Compile Include="State\IsoMath.fs" />
+    <Compile Include="State\Catalog.fsi" />
+    <Compile Include="State\Catalog.fs" />
+    <Compile Include="State\StageLayout.fsi" />
+    <Compile Include="State\StageLayout.fs" />
+    <Compile Include="State\Systems\Economy.fsi" />
+    <Compile Include="State\Systems\Economy.fs" />
+    <Compile Include="State\Systems\Combat.fsi" />
+    <Compile Include="State\Systems\Combat.fs" />
+    <Compile Include="State\Systems\PartyMovement.fsi" />
+    <Compile Include="State\Systems\PartyMovement.fs" />
+    <Compile Include="State\Projections.fsi" />
+    <Compile Include="State\Projections.fs" />
+    <Compile Include="State\State.fsi" />
+    <Compile Include="State\State.fs" />
+    <Compile Include="State\Frame.fsi" />
+    <Compile Include="State\Frame.fs" />
+    <Compile Include="Application.fsi" />
+    <Compile Include="Application.fs" />
+    <Compile Include="Input.fsi" />
+    <Compile Include="Input.fs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Mibo\src\Mibo.Adaptive.Mibo\Mibo.Adaptive.Mibo.fsproj" />
+    <ProjectReference Include="..\..\Mibo\src\Mibo.Markup\Mibo.Markup.fsproj" />
+  </ItemGroup>
+
+</Project>

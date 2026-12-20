@@ -1,0 +1,31 @@
+// world_misantropic.kdl - Arc II Isometric Swarm Arena (Misantropic Sanctum)
+// Warm gilded facade cracking open over dark iron furnace trenches.
+
+map 14 14 {
+    layer backdrop {
+        fill floor
+        border barrier_strip
+        generate 1 1 12 12 pattern
+        fillRect 5 5 4 4 conduit
+    }
+
+    layer arena {
+        // All 4 cardinal spawn gates plus corner pressure vents
+        edge_gate x=6 y=0
+        edge_gate x=6 y=13
+        edge_gate x=0 y=6
+        edge_gate x=13 y=6
+
+        // Cruciform sanctuary pillars
+        pillar x=4 y=4
+        pillar x=9 y=4
+        pillar x=4 y=9
+        pillar x=9 y=9
+
+        barrier_strip x=2 y=6
+        barrier_strip x=11 y=6
+
+        hero_pad x=5 y=5
+        boss_gate x=11 y=2
+    }
+}
