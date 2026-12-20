@@ -9,6 +9,9 @@ module Application =
 
   val ArenaViewportCenter: Vector2
 
+  val internal handleStaminaEvents:
+    state: State * events: StaminaEvent list -> unit
+
   val manualStrike: state: State -> unit
 
   val setMoveDirection: screenDir: Vector2 * state: State -> unit

@@ -18,14 +18,26 @@ module Frame =
     ControlMode: ControlMode
     IdleTimer: float32
     WalkPhase: float32
-    EnemyHp: float<Damage>
-    EnemyMaxHp: float<Damage>
-    EnemyHpRatio: float32
+    AttackPulse: float32
+    Stamina: float<Stamina>
+    MaxStamina: float<Stamina>
+    StaminaRatio: float32
+    StaminaDrainPerSec: float<Stamina / Seconds>
+    RebootCount: int
+    RebootFlash: float32
     KillsInStage: int
     TotalKills: int
+    BossSpawned: bool
+    BossAlive: bool
+    BossHp: float<Damage>
+    BossMaxHp: float<Damage>
+    BossHpRatio: float32
+    StageCleared: bool
     CanBreakthrough: bool
-    HitFlash: float32
-    AttackPulse: float32
+    Enemies: EnemyView[]
+    Projectiles: ProjectileView[]
+    Beams: BeamArcView[]
+    TokenShards: TokenShardView[]
     ActiveHeroes: LanguageDef[]
     UpgradeCards: UpgradeCardSnapshot[]
     StatusBanner: string

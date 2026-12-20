@@ -93,11 +93,11 @@ module Catalog =
       Id = SpanZeroAlloc
       Hotkey = 5
       Name = "Span<T> Zero-Alloc"
-      Subtitle = "+18 DPS (cuts GC pauses)"
-      BaseCost = 140.0<Tokens>
+      Subtitle = "-15% GC drain, +15 max Stamina"
+      BaseCost = 60.0<Tokens>
       CostGrowth = 1.55
-      MaxLevel = 20<Level>
-      Effect = GlobalDpsAdd 18.0<Damage / Seconds>
+      MaxLevel = 15<Level>
+      Effect = StaminaEfficiency(0.15, 15.0<Stamina>)
     }
     {
       Id = RecruitGSharp

@@ -32,6 +32,9 @@ module Layers =
   let EntitiesBase = 10<RenderLayer>
 
   [<Literal>]
+  let Projectiles = 900<RenderLayer>
+
+  [<Literal>]
   let UiPanel = 1000<RenderLayer>
 
   [<Literal>]
@@ -78,6 +81,13 @@ module ArenaView =
     TopColor: Mibo.Color
   }
 
+  [<Struct>]
+  type EnemyDrawArgs = {
+    Enemy: EnemyView
+    Frame: Frame.RenderFrame
+    Font: SpriteFont
+  }
+
   let fillQuad(args: QuadArgs, buffer: RenderBuffer2D) : unit =
     buffer
       .triangle(args.A, args.B, args.C, args.Color, layer = args.Layer)
@@ -90,6 +100,14 @@ module ArenaView =
     Bottom = Vector2(center.X, center.Y + hh)
     Right = Vector2(center.X + hw, center.Y)
   }
+
+  let langColor(lang: LanguageId) : Mibo.Color =
+    match lang with
+    | FSharp -> Mibo.Color.rgb 55uy 185uy 255uy
+    | CSharp -> Mibo.Color.rgb 158uy 105uy 245uy
+    | GSharp -> Mibo.Color.rgb 62uy 232uy 168uy
+    | Mew -> Mibo.Color.rgb 248uy 148uy 198uy
+    | Oly -> Mibo.Color.rgb 250uy 198uy 74uy
 
   let tileColor(company: CompanyId, tile: StageTile) : Mibo.Color =
     match company, tile with
@@ -347,6 +365,36 @@ module ArenaView =
         buffer
       )
 
+  let drawTokenShards(frame: Frame.RenderFrame, buffer: RenderBuffer2D) : unit =
+    for shard in frame.TokenShards do
+      let ground =
+        IsoMath.worldToScreen(shard.Pos, frame.CameraPos, viewportCenter)
+
+      let hover = 4f + MathF.Sin(frame.Elapsed * 6f + shard.Age * 5f) * 3f
+      let c = Vector2(ground.X, ground.Y - hover)
+
+      buffer.fillEllipse(
+        int ground.X,
+        int ground.Y,
+        7f,
+        3.5f,
+        { R = 0uy; G = 0uy; B = 0uy; A = 110uy },
+        layer = Layers.Shadows
+      )
+      |> ignore
+
+      fillQuad(
+        {
+          A = Vector2(c.X, c.Y - 9f)
+          B = Vector2(c.X - 7f, c.Y)
+          C = Vector2(c.X, c.Y + 9f)
+          D = Vector2(c.X + 7f, c.Y)
+          Color = Mibo.Color.rgb 250uy 216uy 88uy
+          Layer = depthLayer shard.Pos
+        },
+        buffer
+      )
+
   let formationOffsets: Vector2[] = [|
     Vector2(0f, 0f)
     Vector2(-0.85f, 0.35f)
@@ -358,12 +406,18 @@ module ArenaView =
   let drawHeroes
     (frame: Frame.RenderFrame, font: SpriteFont, buffer: RenderBuffer2D)
     : unit =
-    let lunge = frame.AttackPulse * 10f * frame.PartyFacing
+    let lunge = frame.AttackPulse * 8f * frame.PartyFacing
+    let lowStamina = frame.StaminaRatio < 0.3f
 
     frame.ActiveHeroes
     |> Array.iteri(fun idx hero ->
       let offset = formationOffsets[idx % formationOffsets.Length]
-      let worldPos = frame.PartyPos + offset
+
+      let arenaSize =
+        Vector2(float32 frame.Arena.Width, float32 frame.Arena.Height)
+
+      let worldPos =
+        IsoMath.clampToArena(frame.PartyPos + offset, arenaSize, 0.75f)
 
       let ground =
         IsoMath.worldToScreen(worldPos, frame.CameraPos, viewportCenter)
@@ -373,12 +427,18 @@ module ArenaView =
       let struct (r, g, b) = hero.AccentRgb
       let bodyCol = Mibo.Color.rgb r g b
 
+      let outlineCol =
+        if lowStamina && int(frame.Elapsed * 8f) % 2 = 0 then
+          Mibo.Color.rgb 255uy 120uy 120uy
+        else
+          Mibo.Color.rgb 240uy 246uy 255uy
+
       buffer.fillEllipse(
         int ground.X,
         int ground.Y,
-        16f,
-        8f,
-        { R = 0uy; G = 0uy; B = 0uy; A = 120uy },
+        15f,
+        7.5f,
+        { R = 0uy; G = 0uy; B = 0uy; A = 125uy },
         layer = Layers.Shadows
       )
       |> ignore
@@ -387,126 +447,246 @@ module ArenaView =
       let cy = ground.Y - bob
 
       buffer
-        .fillRect(cx - 11f, cy - 26f, 22f, 22f, bodyCol, layer = layer)
+        .fillRect(cx - 10f, cy - 24f, 20f, 20f, bodyCol, layer = layer)
         .fillRect(
-          cx - 12f,
-          cy - 44f,
-          24f,
-          20f,
+          cx - 11f,
+          cy - 40f,
+          22f,
+          18f,
           scaleColor(bodyCol, 1.18f),
           layer = layer
         )
         .rectOutline(
-          cx - 12f,
-          cy - 44f,
-          24f,
-          40f,
-          Mibo.Color.rgb 240uy 246uy 255uy,
+          cx - 11f,
+          cy - 40f,
+          22f,
+          36f,
+          outlineCol,
           thickness = 1.5f,
           layer = layer
         )
         .text(
           font,
           hero.Name,
-          Vector2(MathF.Round(cx - 10f), MathF.Round(cy - 60f)),
-          1.0f,
+          Vector2(MathF.Round(cx - 9f), MathF.Round(cy - 55f)),
+          0.9f,
           tint = Mibo.Color.rgb 255uy 255uy 255uy,
-          layer = Layers.Labels
+          layer = layer
         )
         .drop())
 
-  let drawBoss
-    (frame: Frame.RenderFrame, font: SpriteFont, buffer: RenderBuffer2D)
-    : unit =
-    let worldPos = IsoMath.cellCenter frame.Arena.BossAnchorCell
+  let drawEnemy(args: EnemyDrawArgs, buffer: RenderBuffer2D) : unit =
+    let e = args.Enemy
+    let frame = args.Frame
 
-    let ground =
-      IsoMath.worldToScreen(worldPos, frame.CameraPos, viewportCenter)
+    let ground = IsoMath.worldToScreen(e.Pos, frame.CameraPos, viewportCenter)
 
-    let hover = MathF.Sin(frame.Elapsed * 2.8f) * 5f
-    let layer = depthLayer worldPos
+    let layer = depthLayer e.Pos
+    let bob = MathF.Sin(frame.Elapsed * 4.5f + float32 e.Id) * 2.5f
 
-    let bodyColor =
-      if frame.HitFlash > 0.1f then
-        Mibo.Color.rgb 255uy 150uy 150uy
+    let baseCol =
+      if e.HitFlash > 0.1f then
+        Mibo.Color.rgb 255uy 180uy 180uy
       else
-        match frame.Stage.Company with
-        | ClosedAI -> Mibo.Color.rgb 210uy 56uy 86uy
-        | Misantropic -> Mibo.Color.rgb 196uy 92uy 52uy
+        match frame.Stage.Company, e.Kind with
+        | ClosedAI, SwarmChaser -> Mibo.Color.rgb 228uy 232uy 240uy
+        | ClosedAI, SwarmShield -> Mibo.Color.rgb 198uy 68uy 92uy
+        | ClosedAI, StageBoss -> Mibo.Color.rgb 218uy 48uy 84uy
+        | Misantropic, SwarmChaser -> Mibo.Color.rgb 224uy 196uy 158uy
+        | Misantropic, SwarmShield -> Mibo.Color.rgb 196uy 118uy 58uy
+        | Misantropic, StageBoss -> Mibo.Color.rgb 186uy 52uy 54uy
 
-    buffer.fillEllipse(
-      int ground.X,
-      int ground.Y,
-      36f,
-      18f,
-      { R = 0uy; G = 0uy; B = 0uy; A = 140uy },
-      layer = Layers.Shadows
-    )
-    |> ignore
+    match e.Kind with
+    | StageBoss ->
+      buffer.fillEllipse(
+        int ground.X,
+        int ground.Y,
+        34f,
+        17f,
+        { R = 0uy; G = 0uy; B = 0uy; A = 145uy },
+        layer = Layers.Shadows
+      )
+      |> ignore
 
-    drawDiamondOutline(
-      {
-        Center = ground
-        Scale = 1.35f + 0.08f * MathF.Sin(frame.Elapsed * 4f)
-        Color = bodyColor
-        Layer = Layers.GroundMarker
-      },
+      drawDiamondOutline(
+        {
+          Center = ground
+          Scale = 1.45f + 0.1f * MathF.Sin(frame.Elapsed * 4.5f)
+          Color = baseCol
+          Layer = Layers.GroundMarker
+        },
+        buffer
+      )
+
+      let y = ground.Y - 10f + bob
+
       buffer
-    )
+        .fillRect(ground.X - 24f, y - 62f, 48f, 62f, baseCol, layer = layer)
+        .rectOutline(
+          ground.X - 24f,
+          y - 62f,
+          48f,
+          62f,
+          Mibo.Color.rgb 255uy 235uy 220uy,
+          thickness = 2f,
+          layer = layer
+        )
+        .text(
+          args.Font,
+          frame.Stage.BlockerName,
+          Vector2(MathF.Round(ground.X - 38f), MathF.Round(y - 84f)),
+          0.95f,
+          tint = Mibo.Color.rgb 255uy 236uy 220uy,
+          layer = layer
+        )
+        .drop()
+    | SwarmShield ->
+      buffer.fillEllipse(
+        int ground.X,
+        int ground.Y,
+        15f,
+        7.5f,
+        { R = 0uy; G = 0uy; B = 0uy; A = 115uy },
+        layer = Layers.Shadows
+      )
+      |> ignore
 
-    let bossY = ground.Y - 12f + hover
+      let y = ground.Y + bob
 
-    buffer
-      .fillRect(ground.X - 28f, bossY - 68f, 56f, 68f, bodyColor, layer = layer)
-      .rectOutline(
-        ground.X - 28f,
-        bossY - 68f,
-        56f,
-        68f,
-        Mibo.Color.rgb 255uy 225uy 210uy,
-        thickness = 2f,
-        layer = layer
+      buffer
+        .fillRect(ground.X - 13f, y - 30f, 26f, 28f, baseCol, layer = layer)
+        .rectOutline(
+          ground.X - 13f,
+          y - 30f,
+          26f,
+          28f,
+          Mibo.Color.rgb 255uy 220uy 220uy,
+          thickness = 1.5f,
+          layer = layer
+        )
+        .drop()
+    | SwarmChaser ->
+      buffer.fillEllipse(
+        int ground.X,
+        int ground.Y,
+        11f,
+        5.5f,
+        { R = 0uy; G = 0uy; B = 0uy; A = 110uy },
+        layer = Layers.Shadows
       )
-      .text(
-        font,
-        frame.Stage.BlockerName,
-        Vector2(MathF.Round(ground.X - 38f), MathF.Round(bossY - 90f)),
-        0.95f,
-        tint = Mibo.Color.rgb 255uy 236uy 220uy,
-        layer = Layers.Labels
-      )
-      .drop()
+      |> ignore
 
-    let barW = 124f
-    let barX = ground.X - barW * 0.5f
-    let barY = bossY - 106f
+      let y = ground.Y - 12f + bob
+      let trimCol = Mibo.Color.rgb 220uy 58uy 82uy
 
-    buffer
-      .fillRect(
-        barX,
-        barY,
-        barW,
-        12f,
-        Mibo.Color.rgb 28uy 18uy 24uy,
-        layer = Layers.UiPanel
+      fillQuad(
+        {
+          A = Vector2(ground.X, y - 12f)
+          B = Vector2(ground.X - 11f, y)
+          C = Vector2(ground.X, y + 12f)
+          D = Vector2(ground.X + 11f, y)
+          Color = baseCol
+          Layer = layer
+        },
+        buffer
       )
-      .fillRect(
-        barX + 2f,
-        barY + 2f,
-        (barW - 4f) * frame.EnemyHpRatio,
-        8f,
-        Mibo.Color.rgb 240uy 82uy 104uy,
-        layer = Layers.UiPanel
+
+      buffer.fillEllipse(int ground.X, int y, 4f, 4f, trimCol, layer = layer)
+      |> ignore
+
+    if e.Kind <> StageBoss && e.HpRatio < 0.99f then
+      let bw = 28f
+      let bx = ground.X - bw * 0.5f
+      let by = ground.Y - 38f + bob
+
+      buffer
+        .fillRect(bx, by, bw, 4f, Mibo.Color.rgb 28uy 16uy 22uy, layer = layer)
+        .fillRect(
+          bx,
+          by,
+          bw * e.HpRatio,
+          4f,
+          Mibo.Color.rgb 240uy 82uy 104uy,
+          layer = layer
+        )
+        .drop()
+
+  let drawProjectilesAndBeams
+    (frame: Frame.RenderFrame, buffer: RenderBuffer2D)
+    : unit =
+    for b in frame.Beams do
+      let a = IsoMath.worldToScreen(b.FromPos, frame.CameraPos, viewportCenter)
+      let c = IsoMath.worldToScreen(b.ToPos, frame.CameraPos, viewportCenter)
+      let col = scaleColor(langColor b.Lang, 0.7f + 0.5f * b.LifeRatio)
+
+      buffer.lineThick(
+        Vector2(a.X, a.Y - 20f),
+        Vector2(c.X, c.Y - 14f),
+        col,
+        thickness = 2.5f * b.LifeRatio + 1f,
+        layer = Layers.Projectiles
       )
-      .text(
-        font,
-        $"HP {int(ceil(float frame.EnemyHp))}/{int frame.EnemyMaxHp}",
-        Vector2(MathF.Round barX, MathF.Round(barY - 14f)),
-        0.8f,
-        tint = Mibo.Color.rgb 245uy 245uy 250uy,
-        layer = Layers.Labels
-      )
-      .drop()
+      |> ignore
+
+    for p in frame.Projectiles do
+      let g = IsoMath.worldToScreen(p.Pos, frame.CameraPos, viewportCenter)
+      let pt = Vector2(g.X, g.Y - 18f)
+      let col = langColor p.Lang
+      let sDir = Vector2(p.Dir.X - p.Dir.Y, (p.Dir.X + p.Dir.Y) * 0.5f)
+
+      let norm =
+        if sDir.LengthSquared() > 0.0001f then
+          Vector2.Normalize sDir
+        else
+          Vector2(1f, 0f)
+
+      let tail = pt - norm * 14f
+
+      match p.Lang with
+      | FSharp ->
+        buffer
+          .lineThick(tail, pt, col, thickness = 3f, layer = Layers.Projectiles)
+          .fillEllipse(
+            int pt.X,
+            int pt.Y,
+            4.5f,
+            4.5f,
+            Mibo.Color.rgb 210uy 245uy 255uy,
+            layer = Layers.Projectiles
+          )
+          .drop()
+      | CSharp ->
+        fillQuad(
+          {
+            A = Vector2(pt.X, pt.Y - 7f)
+            B = Vector2(pt.X - 6f, pt.Y)
+            C = Vector2(pt.X, pt.Y + 7f)
+            D = Vector2(pt.X + 6f, pt.Y)
+            Color = col
+            Layer = Layers.Projectiles
+          },
+          buffer
+        )
+      | Oly ->
+        buffer.lineThick(
+          pt - norm * 22f,
+          pt + norm * 6f,
+          col,
+          thickness = 4f,
+          layer = Layers.Projectiles
+        )
+        |> ignore
+      | Mew
+      | GSharp ->
+        buffer.fillEllipse(
+          int pt.X,
+          int pt.Y,
+          5f,
+          4f,
+          col,
+          layer = Layers.Projectiles
+        )
+        |> ignore
 
   let drawHud
     (frame: Frame.RenderFrame, font: SpriteFont, buffer: RenderBuffer2D)
@@ -516,7 +696,7 @@ module ArenaView =
         0f,
         0f,
         1280f,
-        64f,
+        66f,
         Mibo.Color.rgb 14uy 17uy 26uy,
         layer = Layers.UiPanel
       )
@@ -524,17 +704,62 @@ module ArenaView =
         font,
         $"OPENWEIGHTS - {frame.Stage.CompanyName} | {frame.Stage.Title}",
         Vector2(20f, 10f),
-        1.15f,
+        1.1f,
         tint = Mibo.Color.rgb 120uy 210uy 255uy,
         layer = Layers.Labels
       )
       .text(
         font,
-        $"Tokens: {int frame.Tokens} | DPS: {float frame.TotalDps:F1}/s | Click: {float frame.ClickPower:F0} | Clears: {frame.KillsInStage}/{frame.Stage.KillsToBreakthrough}",
+        $"Tokens: {int frame.Tokens} | DPS: {float frame.TotalDps:F1}/s | Swarm: {frame.Enemies.Length} | Clears: {frame.KillsInStage}/{frame.Stage.KillsToBreakthrough} | Reboots: {frame.RebootCount}",
         Vector2(20f, 36f),
-        1.0f,
+        0.95f,
         tint = Mibo.Color.rgb 235uy 240uy 248uy,
         layer = Layers.Labels
+      )
+      .drop()
+
+    let stamBarX = 760f
+    let stamBarY = 36f
+    let stamBarW = 290f
+
+    let stamColor =
+      if frame.StaminaRatio > 0.55f then
+        Mibo.Color.rgb 62uy 215uy 235uy
+      elif frame.StaminaRatio > 0.28f then
+        Mibo.Color.rgb 245uy 186uy 66uy
+      else
+        Mibo.Color.rgb 240uy 76uy 92uy
+
+    let drainLabel =
+      if float frame.StaminaDrainPerSec > 0.1 then
+        $" (-{float frame.StaminaDrainPerSec:F1}/s)"
+      else
+        " (Regen)"
+
+    buffer
+      .text(
+        font,
+        $"HEAP STAMINA {int(ceil(float frame.Stamina))}/{int frame.MaxStamina}{drainLabel}",
+        Vector2(stamBarX, 14f),
+        0.85f,
+        tint = stamColor,
+        layer = Layers.Labels
+      )
+      .fillRect(
+        stamBarX,
+        stamBarY,
+        stamBarW,
+        14f,
+        Mibo.Color.rgb 28uy 32uy 46uy,
+        layer = Layers.UiPanel
+      )
+      .fillRect(
+        stamBarX + 2f,
+        stamBarY + 2f,
+        (stamBarW - 4f) * frame.StaminaRatio,
+        10f,
+        stamColor,
+        layer = Layers.UiPanel
       )
       .drop()
 
@@ -544,11 +769,11 @@ module ArenaView =
       | Manual -> Mibo.Color.rgb 48uy 84uy 148uy, "MANUAL MOVE"
 
     buffer
-      .fillRect(1080f, 12f, 180f, 36f, modeBg, layer = Layers.UiPanel)
+      .fillRect(1080f, 14f, 180f, 36f, modeBg, layer = Layers.UiPanel)
       .text(
         font,
         modeText,
-        Vector2(1106f, 20f),
+        Vector2(1112f, 23f),
         0.95f,
         tint = Mibo.Color.rgb 255uy 255uy 255uy,
         layer = Layers.Labels
@@ -562,7 +787,7 @@ module ArenaView =
       buffer
         .fillRect(
           1084f,
-          42f,
+          44f,
           172f * ratio,
           4f,
           Mibo.Color.rgb 110uy 235uy 190uy,
@@ -570,23 +795,81 @@ module ArenaView =
         )
         .drop()
 
-    if frame.CanBreakthrough then
+    if frame.BossAlive then
+      let bx = 420f
+      let by = 78f
+      let bw = 440f
+
       buffer
         .fillRect(
-          805f,
-          12f,
-          262f,
-          36f,
-          Mibo.Color.rgb 46uy 158uy 108uy,
+          bx - 8f,
+          by - 20f,
+          bw + 16f,
+          40f,
+          Mibo.Color.rgb 32uy 16uy 24uy,
           layer = Layers.UiPanel
         )
         .text(
           font,
-          "ENTER: NEXT STAGE!",
-          Vector2(832f, 21f),
+          $"BOSS: {frame.Stage.CompanyName} - {frame.Stage.BlockerName} ({int(ceil(float frame.BossHp))}/{int(ceil(float frame.BossMaxHp))})",
+          Vector2(bx, by - 16f),
+          0.9f,
+          tint = Mibo.Color.rgb 255uy 220uy 220uy,
+          layer = Layers.Labels
+        )
+        .fillRect(
+          bx,
+          by + 2f,
+          bw,
+          10f,
+          Mibo.Color.rgb 52uy 24uy 34uy,
+          layer = Layers.UiPanel
+        )
+        .fillRect(
+          bx,
+          by + 2f,
+          bw * frame.BossHpRatio,
+          10f,
+          Mibo.Color.rgb 240uy 68uy 96uy,
+          layer = Layers.UiPanel
+        )
+        .drop()
+    elif frame.CanBreakthrough then
+      buffer
+        .fillRect(
+          460f,
+          76f,
+          360f,
+          34f,
+          Mibo.Color.rgb 42uy 156uy 108uy,
+          layer = Layers.UiPanel
+        )
+        .text(
+          font,
+          "STAGE CLEARED - PRESS ENTER!",
+          Vector2(500f, 85f),
           1.0f,
           tint = Mibo.Color.rgb 255uy 255uy 255uy,
           layer = Layers.Labels
+        )
+        .drop()
+
+    if frame.RebootFlash > 0.05f then
+      let alpha = byte(Math.Clamp(frame.RebootFlash * 105f, 0f, 105f))
+
+      buffer
+        .fillRect(
+          0f,
+          66f,
+          1280f,
+          528f,
+          {
+            R = 235uy
+            G = 62uy
+            B = 104uy
+            A = alpha
+          },
+          layer = Layers.UiPanel
         )
         .drop()
 
@@ -697,6 +980,18 @@ module ArenaView =
     drawFloor(frame, buffer)
     drawArenaOverlays(frame, buffer)
     drawMoveTarget(frame, buffer)
+    drawTokenShards(frame, buffer)
     drawHeroes(frame, font, buffer)
-    drawBoss(frame, font, buffer)
+
+    for e in frame.Enemies do
+      drawEnemy(
+        {
+          Enemy = e
+          Frame = frame
+          Font = font
+        },
+        buffer
+      )
+
+    drawProjectilesAndBeams(frame, buffer)
     drawHud(frame, font, buffer)

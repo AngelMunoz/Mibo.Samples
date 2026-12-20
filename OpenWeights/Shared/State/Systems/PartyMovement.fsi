@@ -9,6 +9,8 @@ type MovementTickArgs = {
   Dt: float32
   Elapsed: float32
   ArenaSize: Vector2
+  NearestThreat: Vector2 voption
+  NearestShard: Vector2 voption
 }
 
 type PartyMovementModel =
@@ -34,7 +36,7 @@ module PartyMovement =
   val AutoMoveDelay: float32 = 2.5f
 
   [<Literal>]
-  val ArenaMargin: float32 = 1.1f
+  val ArenaMargin: float32 = 1.65f
 
   [<Literal>]
   val ArrivalRadius: float32 = 0.14f

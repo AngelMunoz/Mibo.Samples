@@ -19,14 +19,26 @@ module Frame =
     ControlMode: ControlMode
     IdleTimer: float32
     WalkPhase: float32
-    EnemyHp: float<Damage>
-    EnemyMaxHp: float<Damage>
-    EnemyHpRatio: float32
+    AttackPulse: float32
+    Stamina: float<Stamina>
+    MaxStamina: float<Stamina>
+    StaminaRatio: float32
+    StaminaDrainPerSec: float<Stamina / Seconds>
+    RebootCount: int
+    RebootFlash: float32
     KillsInStage: int
     TotalKills: int
+    BossSpawned: bool
+    BossAlive: bool
+    BossHp: float<Damage>
+    BossMaxHp: float<Damage>
+    BossHpRatio: float32
+    StageCleared: bool
     CanBreakthrough: bool
-    HitFlash: float32
-    AttackPulse: float32
+    Enemies: EnemyView[]
+    Projectiles: ProjectileView[]
+    Beams: BeamArcView[]
+    TokenShards: TokenShardView[]
     ActiveHeroes: LanguageDef[]
     UpgradeCards: UpgradeCardSnapshot[]
     StatusBanner: string
@@ -51,14 +63,26 @@ module Frame =
         ControlMode = AVal.getValue state.Movement.Mode
         IdleTimer = AVal.getValue state.Movement.IdleTimer
         WalkPhase = AVal.getValue state.Movement.WalkPhase
-        EnemyHp = AVal.getValue state.Combat.EnemyHp
-        EnemyMaxHp = AVal.getValue state.Combat.EnemyMaxHp
-        EnemyHpRatio = AVal.getValue p.EnemyHpRatio
-        KillsInStage = AVal.getValue state.Combat.KillsInStage
-        TotalKills = AVal.getValue state.Combat.TotalKills
+        AttackPulse = AVal.getValue state.Swarms.AttackPulse
+        Stamina = AVal.getValue state.Stamina.Current
+        MaxStamina = AVal.getValue p.MaxStamina
+        StaminaRatio = AVal.getValue p.StaminaRatio
+        StaminaDrainPerSec = AVal.getValue state.Stamina.DrainPerSec
+        RebootCount = AVal.getValue state.Stamina.RebootCount
+        RebootFlash = AVal.getValue state.Stamina.RebootFlash
+        KillsInStage = AVal.getValue state.Swarms.KillsInStage
+        TotalKills = AVal.getValue state.Swarms.TotalKills
+        BossSpawned = AVal.getValue state.Swarms.BossSpawned
+        BossAlive = AVal.getValue state.Swarms.CurrentBossAlive
+        BossHp = AVal.getValue state.Swarms.CurrentBossHp
+        BossMaxHp = AVal.getValue state.Swarms.CurrentBossMaxHp
+        BossHpRatio = AVal.getValue p.BossHpRatio
+        StageCleared = AVal.getValue state.Swarms.StageCleared
         CanBreakthrough = AVal.getValue p.CanBreakthrough
-        HitFlash = AVal.getValue state.Combat.HitFlash
-        AttackPulse = AVal.getValue state.Combat.AttackPulse
+        Enemies = AVal.getValue state.Swarms.EnemiesSnapshot
+        Projectiles = AVal.getValue state.Projectiles.ProjectilesSnapshot
+        Beams = AVal.getValue state.Projectiles.BeamsSnapshot
+        TokenShards = AVal.getValue state.Swarms.ShardsSnapshot
         ActiveHeroes = AVal.getValue p.ActiveHeroes
         UpgradeCards = AVal.getValue p.UpgradeCards
         StatusBanner = AVal.getValue state.StatusBanner

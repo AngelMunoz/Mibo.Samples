@@ -1,5 +1,6 @@
 namespace OpenWeights.State
 
+open System.Numerics
 open Mibo.Layout
 
 [<Measure>]
@@ -16,6 +17,9 @@ type Level
 
 [<Measure>]
 type StageIdx
+
+[<Measure>]
+type Stamina
 
 [<Struct>]
 type LanguageId =
@@ -36,6 +40,12 @@ type ControlMode =
   | AutoPilot
 
 [<Struct>]
+type EnemyKind =
+  | SwarmChaser
+  | SwarmShield
+  | StageBoss
+
+[<Struct>]
 type UpgradeId =
   | LetInline
   | SourceGenerators
@@ -51,6 +61,9 @@ type UpgradeEffect =
   | ClickPowerAdd of clickDamage: float<Damage>
   | GlobalDpsAdd of dpsBonus: float<Damage / Seconds>
   | GlobalDpsMultiplier of factor: float
+  | StaminaEfficiency of
+    drainReductionPerLevel: float *
+    maxStaminaBonus: float<Stamina>
   | RecruitHero of hero: LanguageId * heroDps: float<Damage / Seconds>
 
 [<Struct>]
@@ -109,6 +122,41 @@ type ArenaLayout = {
   ObstacleCells: struct (int * int)[]
 }
 
+[<Struct>]
+type EnemyView = {
+  Id: int
+  Kind: EnemyKind
+  Pos: Vector2
+  HpRatio: float32
+  Hp: float<Damage>
+  MaxHp: float<Damage>
+  HitFlash: float32
+  Facing: float32
+}
+
+[<Struct>]
+type ProjectileView = {
+  Lang: LanguageId
+  Pos: Vector2
+  Dir: Vector2
+  Radius: float32
+}
+
+[<Struct>]
+type BeamArcView = {
+  Lang: LanguageId
+  FromPos: Vector2
+  ToPos: Vector2
+  LifeRatio: float32
+}
+
+[<Struct>]
+type TokenShardView = {
+  Pos: Vector2
+  Amount: float<Tokens>
+  Age: float32
+}
+
 type StageLoadError =
   | ResourceMissing of resourceName: string
   | MarkupFailed of stageName: string * detail: string
@@ -125,7 +173,12 @@ type EconomyEvent =
   | HeroRecruited of hero: LanguageId
 
 [<Struct>]
-type CombatEvent =
-  | EnemyDefeated of reward: float<Tokens> * killsInStage: int
-  | StageBarrierReady of stageIndex: int<StageIdx>
-  | StageAdvanced of newStageIndex: int<StageIdx>
+type SwarmEvent =
+  | EnemyKilled of pos: Vector2 * reward: float<Tokens> * isBoss: bool
+  | BossSpawned of stageIdx: int<StageIdx>
+  | StageCleared of stageIdx: int<StageIdx>
+  | ShardCollected of amount: float<Tokens>
+  | StageAdvanced of newStageIdx: int<StageIdx>
+
+[<Struct>]
+type StaminaEvent = | StaminaExhausted
