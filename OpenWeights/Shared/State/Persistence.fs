@@ -259,7 +259,7 @@ module Persistence =
     UnlockedLanguages: LanguageId[]
   }
 
-  let readVersion(draft: SaveDraft) : Result<SaveDraft, LoadError> =
+  let inline readVersion(draft: SaveDraft) : Result<SaveDraft, LoadError> =
     readInt(draft.Root, "schemaVersion")
     |> Result.bind(fun version ->
       if version <> SchemaVersion then
@@ -267,18 +267,18 @@ module Persistence =
       else
         Ok { draft with Version = version })
 
-  let readTokens(draft: SaveDraft) : Result<SaveDraft, LoadError> =
+  let inline readTokens(draft: SaveDraft) : Result<SaveDraft, LoadError> =
     readNonNegFloat(draft.Root, "tokens")
     |> Result.map(fun v -> { draft with Tokens = v * 1.0<Tokens> })
 
-  let readTotalEarned(draft: SaveDraft) : Result<SaveDraft, LoadError> =
+  let inline readTotalEarned(draft: SaveDraft) : Result<SaveDraft, LoadError> =
     readNonNegFloat(draft.Root, "totalTokensEarned")
     |> Result.map(fun v -> {
       draft with
           TotalEarned = v * 1.0<Tokens>
     })
 
-  let readStageIndex(draft: SaveDraft) : Result<SaveDraft, LoadError> =
+  let inline readStageIndex(draft: SaveDraft) : Result<SaveDraft, LoadError> =
     readNonNegInt(draft.Root, "stageIndex")
     |> Result.bind(fun stageRaw ->
       if stageRaw >= Catalog.stages.Length then
@@ -292,31 +292,37 @@ module Persistence =
         let idx = LanguagePrimitives.Int32WithMeasure<StageIdx> stageRaw
         Ok { draft with StageIndex = idx })
 
-  let readTotalKills(draft: SaveDraft) : Result<SaveDraft, LoadError> =
+  let inline readTotalKills(draft: SaveDraft) : Result<SaveDraft, LoadError> =
     readNonNegInt(draft.Root, "totalKills")
     |> Result.map(fun v -> { draft with TotalKills = v })
 
-  let readRebootCount(draft: SaveDraft) : Result<SaveDraft, LoadError> =
+  let inline readRebootCount(draft: SaveDraft) : Result<SaveDraft, LoadError> =
     readNonNegInt(draft.Root, "rebootCount")
     |> Result.map(fun v -> { draft with RebootCount = v })
 
-  let readOpenRsiCount(draft: SaveDraft) : Result<SaveDraft, LoadError> =
+  let inline readOpenRsiCount(draft: SaveDraft) : Result<SaveDraft, LoadError> =
     readNonNegInt(draft.Root, "openRsiCount")
     |> Result.map(fun v -> { draft with OpenRsiCount = v })
 
-  let readOpenWeightShards(draft: SaveDraft) : Result<SaveDraft, LoadError> =
+  let inline readOpenWeightShards
+    (draft: SaveDraft)
+    : Result<SaveDraft, LoadError> =
     readNonNegInt(draft.Root, "openWeightShards")
     |> Result.map(fun v -> { draft with OpenWeightShards = v })
 
-  let readDraftUpgrades(draft: SaveDraft) : Result<SaveDraft, LoadError> =
+  let inline readDraftUpgrades
+    (draft: SaveDraft)
+    : Result<SaveDraft, LoadError> =
     readUpgrades draft.Root
     |> Result.map(fun upgrades -> { draft with UpgradeLevels = upgrades })
 
-  let readDraftLanguages(draft: SaveDraft) : Result<SaveDraft, LoadError> =
+  let inline readDraftLanguages
+    (draft: SaveDraft)
+    : Result<SaveDraft, LoadError> =
     readLanguages draft.Root
     |> Result.map(fun langs -> { draft with UnlockedLanguages = langs })
 
-  let finishDraft(draft: SaveDraft) : SaveData = {
+  let inline finishDraft(draft: SaveDraft) : SaveData = {
     SchemaVersion = draft.Version
     Tokens = draft.Tokens
     TotalTokensEarned = draft.TotalEarned

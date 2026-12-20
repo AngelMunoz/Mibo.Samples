@@ -80,7 +80,7 @@ module StageLayout =
       |> List.toArray
     | false, _ -> [||]
 
-  let extractLayers
+  let inline extractLayers
     (layers: DocFlow.BuiltLayer<StageTile>[])
     : Result<
         struct (DocFlow.BuiltLayer<StageTile> * DocFlow.BuiltLayer<StageTile>),
@@ -92,7 +92,7 @@ module StageLayout =
     | Error err, _
     | _, Error err -> Error err
 
-  let toArenaLayout
+  let inline toArenaLayout
     (
       stageTitle: string,
       struct (backdrop: DocFlow.BuiltLayer<StageTile>,

@@ -45,7 +45,9 @@ module Economy =
     Available: float<Tokens>
   }
 
-  let checkHeroUnlocked(ctx: PurchaseCtx) : Result<PurchaseCtx, PurchaseError> =
+  let inline checkHeroUnlocked
+    (ctx: PurchaseCtx)
+    : Result<PurchaseCtx, PurchaseError> =
     match ctx.Def.Scope with
     | GlobalUpgrade -> Ok ctx
     | LanguageUpgrade owner ->
@@ -53,19 +55,23 @@ module Economy =
       | ValueSome true -> Ok ctx
       | _ -> Error(HeroLocked owner)
 
-  let checkBelowMax(ctx: PurchaseCtx) : Result<PurchaseCtx, PurchaseError> =
+  let inline checkBelowMax
+    (ctx: PurchaseCtx)
+    : Result<PurchaseCtx, PurchaseError> =
     if ctx.CurrentLevel >= ctx.Def.MaxLevel then
       Error(MaxLevelReached ctx.Def.Id)
     else
       Ok ctx
 
-  let checkAffordable(ctx: PurchaseCtx) : Result<PurchaseCtx, PurchaseError> =
+  let inline checkAffordable
+    (ctx: PurchaseCtx)
+    : Result<PurchaseCtx, PurchaseError> =
     if ctx.Available < ctx.Cost then
       Error(InsufficientTokens(ctx.Cost, ctx.Available))
     else
       Ok ctx
 
-  let applyPurchase(ctx: PurchaseCtx) : EconomyEvent list =
+  let inline applyPurchase(ctx: PurchaseCtx) : EconomyEvent list =
     let nextLevel =
       LanguagePrimitives.Int32WithMeasure<Level>(int ctx.CurrentLevel + 1)
 
