@@ -7,7 +7,7 @@ open OpenWeights.State
 module ArenaView =
 
   val view:
-    _ctx: GameContext ->
+    ctx: GameContext ->
     frame: Frame.RenderFrame ->
     buffer: RenderBuffer2D ->
       unit
