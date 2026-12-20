@@ -2,6 +2,7 @@ namespace OpenWeights.State.Systems
 
 open Mibo.Adaptive
 open Mibo.Audio
+open OpenWeights.State
 
 [<Struct>]
 type SoundCue =
@@ -30,4 +31,14 @@ module AudioBank =
   val init: unit -> AudioBank
   val attach: audio: IAudio * bank: AudioBank -> unit
   val toggleMute: bank: AudioBank -> bool
+  val heroShotVoice: lang: LanguageId -> Voice
   val play: cue: SoundCue * elapsedSec: float32 * bank: AudioBank -> unit
+
+  val playThrottled:
+    key: string *
+    cue: SoundCue *
+    voice: Voice *
+    cooldown: float32 *
+    elapsedSec: float32 *
+    bank: AudioBank ->
+      unit

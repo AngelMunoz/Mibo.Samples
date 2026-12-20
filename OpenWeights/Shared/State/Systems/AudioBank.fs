@@ -3,6 +3,7 @@ namespace OpenWeights.State.Systems
 open System.Collections.Generic
 open Mibo.Adaptive
 open Mibo.Audio
+open OpenWeights.State
 
 [<Struct>]
 type SoundCue =
@@ -21,6 +22,7 @@ type SoundCue =
 type AudioBank() =
   let mutable service: IAudio voption = ValueNone
   let lastPlayed = Dictionary<SoundCue, float32>()
+  let lastKeyPlayed = Dictionary<string, float32>()
   member val Muted = CVal.create false
   member val PlayCount = CVal.create 0
 
@@ -29,6 +31,7 @@ type AudioBank() =
     and set v = service <- v
 
   member _.LastPlayed = lastPlayed
+  member _.LastKeyPlayed = lastKeyPlayed
 
 module AudioBank =
 
@@ -65,10 +68,63 @@ module AudioBank =
 
   let attach(audio: IAudio, bank: AudioBank) : unit =
     bank.Service <- ValueSome audio
-    audio.SetMusicVolume 0.22f
+    audio.SetMusicVolume 0.52f
     audio.PlayMusic AmbientMusicKey
     let muted = AVal.getValue bank.Muted
     audio.SetMasterVolume(if muted then 0f else 1f)
+
+  let heroShotVoice(lang: LanguageId) : Voice =
+    match lang with
+    | FSharp -> {
+        Volume = 0.28f
+        Pan = 0f
+        Pitch = 1.00f
+      }
+    | CSharp -> {
+        Volume = 0.30f
+        Pan = 0f
+        Pitch = 0.86f
+      }
+    | GSharp -> {
+        Volume = 0.34f
+        Pan = 0f
+        Pitch = 1.28f
+      }
+    | Mew -> {
+        Volume = 0.30f
+        Pan = 0f
+        Pitch = 1.50f
+      }
+    | Oly -> {
+        Volume = 0.36f
+        Pan = 0f
+        Pitch = 0.72f
+      }
+
+  let playThrottled
+    (
+      key: string,
+      cue: SoundCue,
+      voice: Voice,
+      cooldown: float32,
+      elapsedSec: float32,
+      bank: AudioBank
+    ) : unit =
+    let muted = AVal.getValue bank.Muted
+
+    if not muted then
+      let ready =
+        match bank.LastKeyPlayed.TryGetValue key with
+        | true, prev -> elapsedSec - prev >= cooldown
+        | false, _ -> true
+
+      if ready then
+        bank.LastKeyPlayed[key] <- elapsedSec
+        bank.PlayCount.Set(AVal.getValue bank.PlayCount + 1)
+
+        match bank.Service with
+        | ValueSome audio -> audio.Play(keyFor cue, voice)
+        | ValueNone -> ()
 
   let toggleMute(bank: AudioBank) : bool =
     let next = not(AVal.getValue bank.Muted)

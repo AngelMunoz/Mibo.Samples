@@ -107,7 +107,7 @@ module Input =
                 posting.Post(fun () -> Application.manualStrike cell.Value)
               | KeyCode.Enter ->
                 posting.Post(fun () ->
-                  Application.breakthroughStage cell.Value)
+                  Application.requestStageAdvance cell.Value)
               | KeyCode.Tab ->
                 posting.Post(fun () -> Application.toggleAutoMode cell.Value)
               | KeyCode.P ->

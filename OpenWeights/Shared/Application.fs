@@ -671,6 +671,16 @@ module Application =
       handleSwarmEvents(state, events))
     |> ignore
 
+  let requestStageAdvance(state: State) : unit =
+    Transaction.run(fun () ->
+      let canBreak = AVal.getValue state.Projections.CanBreakthrough
+      let phase = AVal.getValue state.TransitionPhase
+
+      if canBreak && phase = 0 then
+        state.TransitionPhase.Set 1
+        state.TransitionAlpha.Set 0f)
+    |> ignore
+
   let init
     (getState: unit -> State)
     (ctx: AdaptiveFrameContext)
@@ -768,6 +778,17 @@ module Application =
         )
 
       let hitEvents = ResizeArray<SwarmEvent>()
+      let elapsedNow = AVal.getValue state.Elapsed
+
+      for lang in Projectiles.firedHeroes state.Projectiles do
+        AudioBank.playThrottled(
+          $"hero_shot_%A{lang}",
+          ShootVolley,
+          AudioBank.heroShotVoice lang,
+          0.16f,
+          elapsedNow,
+          state.Audio
+        )
 
       for h in projHits do
         match
@@ -781,7 +802,19 @@ module Application =
           )
         with
         | ValueSome ev -> hitEvents.Add ev
-        | ValueNone -> ()
+        | ValueNone ->
+          AudioBank.playThrottled(
+            "enemy_hit",
+            EnemyKilledCue,
+            {
+              Volume = 0.16f
+              Pan = 0f
+              Pitch = 0.68f
+            },
+            0.18f,
+            elapsedNow,
+            state.Audio
+          )
 
       projEvents <- Seq.toList hitEvents
 
@@ -805,9 +838,23 @@ module Application =
       Effects.tick(dt32, state.Effects)
       Skills.tick(dt32, activeHeroes, state.Skills)
 
-      let rawDrain =
-        AVal.getValue state.Swarms.ContactDrainRate
-        + AVal.getValue state.Debuffs.DrainPerSec
+      let contactDrain = AVal.getValue state.Swarms.ContactDrainRate
+
+      if contactDrain > 0.0<Stamina / Seconds> then
+        AudioBank.playThrottled(
+          "enemy_drain",
+          HazardActivatedCue,
+          {
+            Volume = 0.22f
+            Pan = 0f
+            Pitch = 0.76f
+          },
+          0.75f,
+          elapsedNow,
+          state.Audio
+        )
+
+      let rawDrain = contactDrain + AVal.getValue state.Debuffs.DrainPerSec
 
       staminaEvents <-
         Stamina.tick(
@@ -862,7 +909,7 @@ module Application =
           state.TransitionAlpha.Set 0f)
         |> ignore
     | 1 ->
-      if not autoAdvance || not canBreak then
+      if not canBreak then
         Transaction.run(fun () ->
           state.TransitionPhase.Set 0
           state.TransitionAlpha.Set 0f)

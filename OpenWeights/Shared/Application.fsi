@@ -38,6 +38,8 @@ module Application =
 
   val breakthroughStage: state: State -> unit
 
+  val requestStageAdvance: state: State -> unit
+
   val captureSaveData: state: State -> SaveData
 
   val applySaveData:

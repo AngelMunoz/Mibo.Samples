@@ -882,4 +882,42 @@ let tests =
           after.SkillWaves.Length
           2
           "two waves active")
+
+    testCase
+      "manual requestStageAdvance uses the same fade-out/fade-in when AutoAdvance is off"
+      (fun () ->
+        let state, runner = mkRunner WorldConfig.defaults
+
+        runner.Post(fun () ->
+          Transaction.run(fun () -> state.Swarms.StageCleared.Set true)
+          |> ignore)
+
+        let _ = runner.Step(TimeSpan.FromSeconds 0.05)
+
+        runner.Post(fun () -> Application.requestStageAdvance state)
+        let start = runner.Step(TimeSpan.FromSeconds 0.05)
+        Expect.isFalse start.AutoAdvance "AutoAdvance stays off"
+        Expect.equal (int start.Stage.Index) 0 "does not jump immediately"
+
+        let mutable frame = start
+
+        for _ in 1..12 do
+          frame <- runner.Step(TimeSpan.FromSeconds 0.05)
+
+        Expect.equal (int frame.Stage.Index) 0 "still fading out"
+        Expect.isGreaterThan frame.TransitionAlpha 0.3f "fade-out active"
+
+        for _ in 1..20 do
+          frame <- runner.Step(TimeSpan.FromSeconds 0.05)
+
+        Expect.equal (int frame.Stage.Index) 1 "advanced after manual fade-out"
+
+        for _ in 1..25 do
+          frame <- runner.Step(TimeSpan.FromSeconds 0.05)
+
+        Expect.floatClose
+          Accuracy.medium
+          (float frame.TransitionAlpha)
+          0.0
+          "fade-in settles back to 0")
   ]
