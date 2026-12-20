@@ -68,7 +68,7 @@ module AudioBank =
 
   let attach(audio: IAudio, bank: AudioBank) : unit =
     bank.Service <- ValueSome audio
-    audio.SetMusicVolume 0.52f
+    audio.SetMusicVolume 0.80f
     audio.PlayMusic AmbientMusicKey
     let muted = AVal.getValue bank.Muted
     audio.SetMasterVolume(if muted then 0f else 1f)
@@ -76,27 +76,27 @@ module AudioBank =
   let heroShotVoice(lang: LanguageId) : Voice =
     match lang with
     | FSharp -> {
-        Volume = 0.28f
+        Volume = 0.18f
         Pan = 0f
         Pitch = 1.00f
       }
     | CSharp -> {
-        Volume = 0.30f
+        Volume = 0.18f
         Pan = 0f
         Pitch = 0.86f
       }
     | GSharp -> {
-        Volume = 0.34f
+        Volume = 0.22f
         Pan = 0f
         Pitch = 1.28f
       }
     | Mew -> {
-        Volume = 0.30f
+        Volume = 0.20f
         Pan = 0f
         Pitch = 1.50f
       }
     | Oly -> {
-        Volume = 0.36f
+        Volume = 0.22f
         Pan = 0f
         Pitch = 0.72f
       }

@@ -406,7 +406,19 @@ module Application =
     Transaction.run(fun () ->
       state.Swarms.AttackPulse.Set 1f
       let elapsed = AVal.getValue state.Elapsed
-      AudioBank.play(ShootVolley, elapsed, state.Audio)
+
+      AudioBank.playThrottled(
+        "manual_shot",
+        ShootVolley,
+        {
+          Volume = 0.40f
+          Pan = 0f
+          Pitch = 1.04f
+        },
+        0.08f,
+        elapsed,
+        state.Audio
+      )
 
       Projectiles.fireManualVolley(
         {
@@ -807,9 +819,9 @@ module Application =
             "enemy_hit",
             EnemyKilledCue,
             {
-              Volume = 0.16f
+              Volume = 0.24f
               Pan = 0f
-              Pitch = 0.68f
+              Pitch = 0.70f
             },
             0.18f,
             elapsedNow,
