@@ -96,7 +96,8 @@ module ArenaView =
   type SpriteDrawArgs = {
     Texture: Texture2D
     FeetPos: Vector2
-    SizePx: float32
+    WidthPx: float32
+    HeightPx: float32
     FlipX: bool
     Tint: Mibo.Color
     Layer: int<RenderLayer>
@@ -158,10 +159,10 @@ module ArenaView =
 
     let dest =
       Rectangle(
-        args.FeetPos.X - args.SizePx * 0.5f,
-        args.FeetPos.Y - args.SizePx,
-        args.SizePx,
-        args.SizePx
+        args.FeetPos.X - args.WidthPx * 0.5f,
+        args.FeetPos.Y - args.HeightPx,
+        args.WidthPx,
+        args.HeightPx
       )
 
     let rlTint =
@@ -333,7 +334,20 @@ module ArenaView =
           )
 
         let d = diamondAt center
-        let col = tileColor(company, tile)
+        let baseCol = tileColor(company, tile)
+
+        // Subtle deterministic tile variation + animated energy wave on conduits
+        let tileNoise = float32(((x * 73 + y * 137) &&& 7) - 3) * 0.015f
+
+        let col =
+          match tile with
+          | Conduit ->
+            let wave =
+              0.92f
+              + 0.22f * MathF.Sin(frame.Elapsed * 3.2f + float32(x + y) * 0.45f)
+
+            scaleColor(baseCol, wave)
+          | _ -> scaleColor(baseCol, 1.0f + tileNoise)
 
         fillQuad(
           {
@@ -356,6 +370,30 @@ module ArenaView =
           },
           buffer
         )
+
+        // Crisp subtle inset inlay on PatternFloor & HeroPad tiles
+        match tile with
+        | PatternFloor ->
+          drawDiamondOutline(
+            {
+              Center = center
+              Scale = 0.58f
+              Color = scaleColor(col, 1.12f)
+              Layer = Layers.FloorLines
+            },
+            buffer
+          )
+        | Conduit ->
+          drawDiamondOutline(
+            {
+              Center = center
+              Scale = 0.46f
+              Color = scaleColor(col, 1.45f)
+              Layer = Layers.FloorLines
+            },
+            buffer
+          )
+        | _ -> ()
 
   let drawArenaOverlays
     (frame: Frame.RenderFrame, buffer: RenderBuffer2D)
@@ -504,23 +542,74 @@ module ArenaView =
             buffer
           )
 
-  let drawParticles(frame: Frame.RenderFrame, buffer: RenderBuffer2D) : unit =
-    for p in frame.Particles do
-      let ground = IsoMath.worldToScreen(p.Pos, frame.CameraPos, viewportCenter)
-      let struct (r, g, b) = p.Rgb
-      let alpha = byte(Math.Clamp(p.LifeRatio * 255f, 0f, 255f))
-      let sz = max 1.5f (p.SizePx * p.LifeRatio)
+  let drawAmbientMotes
+    (frame: Frame.RenderFrame, buffer: RenderBuffer2D)
+    : unit =
+    let rgb =
+      match frame.Stage.Company with
+      | ClosedAI -> struct (110uy, 205uy, 255uy)
+      | Misantropic -> struct (250uy, 198uy, 108uy)
+
+    let struct (r, g, b) = rgb
+    let camOffX = frame.CameraPos.X * 14f
+    let camOffY = frame.CameraPos.Y * 7f
+
+    for i in 0..23 do
+      let seedX = float32((i * 197 + 41) % 1280)
+      let seedY = float32((i * 131 + 19) % 520)
+
+      let rawX = (seedX - camOffX + frame.Elapsed * float32(6 + i % 5)) % 1280f
+
+      let px = if rawX < 0f then rawX + 1280f else rawX
+
+      let driftY = MathF.Sin(frame.Elapsed * 0.9f + float32 i) * 14f
+      let rawY = (seedY - camOffY + driftY) % 510f
+
+      let py = 70f + (if rawY < 0f then rawY + 510f else rawY)
+
+      let alpha =
+        byte(28f + 26f * abs(MathF.Sin(frame.Elapsed * 1.4f + float32 i)))
 
       buffer
         .fillEllipse(
-          int ground.X,
-          int(ground.Y - p.HeightPx),
-          sz,
-          sz,
+          int px,
+          int py,
+          2.2f,
+          2.2f,
           { R = r; G = g; B = b; A = alpha },
           layer = Layers.Projectiles
         )
         .drop()
+
+  let drawParticles(frame: Frame.RenderFrame, buffer: RenderBuffer2D) : unit =
+    for p in frame.Particles do
+      if
+        IsoMath.isPointVisible(
+          p.Pos,
+          frame.CameraPos,
+          viewportCenter,
+          1280f,
+          620f,
+          40f
+        )
+      then
+        let ground =
+          IsoMath.worldToScreen(p.Pos, frame.CameraPos, viewportCenter)
+
+        let struct (r, g, b) = p.Rgb
+        let alpha = byte(Math.Clamp(p.LifeRatio * 255f, 0f, 255f))
+        let sz = max 1.5f (p.SizePx * p.LifeRatio)
+
+        buffer
+          .fillEllipse(
+            int ground.X,
+            int(ground.Y - p.HeightPx),
+            sz,
+            sz,
+            { R = r; G = g; B = b; A = alpha },
+            layer = Layers.Projectiles
+          )
+          .drop()
 
   let drawFloatingTexts
     (frame: Frame.RenderFrame, font: Font, buffer: RenderBuffer2D)
@@ -650,8 +739,13 @@ module ArenaView =
     let ground =
       IsoMath.worldToScreen(worldPos, frame.CameraPos, viewportCenter)
 
-    let bob = abs(MathF.Sin(frame.WalkPhase + float32 idx * 1.1f)) * 5f
+    let bobSin = abs(MathF.Sin(frame.WalkPhase + float32 idx * 1.1f))
+    let bob = bobSin * 5.5f
     let layer = depthLayer worldPos
+    let stretch = 1.0f + (bobSin * 0.055f) + (frame.AttackPulse * 0.08f)
+    let squash = 1.0f / stretch
+    let drawW = 82f * squash
+    let drawH = 82f * stretch
 
     let tint =
       if lowStamina && int(frame.Elapsed * 8f) % 2 = 0 then
@@ -672,11 +766,30 @@ module ArenaView =
     let tex = args.Assets.Texture(heroTexturePath hero.Id)
     let feet = Vector2(ground.X + lunge, ground.Y - bob + 4f)
 
+    if frame.AttackPulse > 0.2f then
+      let aura = langColor hero.Id
+
+      drawDiamondOutline(
+        {
+          Center = ground
+          Scale = 0.55f + (1f - frame.AttackPulse) * 0.65f
+          Color = {
+            R = aura.R
+            G = aura.G
+            B = aura.B
+            A = byte(frame.AttackPulse * 180f)
+          }
+          Layer = Layers.GroundMarker
+        },
+        buffer
+      )
+
     drawSpriteBottomCentered(
       {
         Texture = tex
         FeetPos = feet
-        SizePx = 82f
+        WidthPx = drawW
+        HeightPx = drawH
         FlipX = frame.PartyFacing < 0f
         Tint = tint
         Layer = layer
@@ -760,12 +873,17 @@ module ArenaView =
       )
 
     let feet = Vector2(ground.X, ground.Y + 4f + bob)
+    let breathe = 1.0f + MathF.Sin(frame.Elapsed * 3.8f + float32 e.Id) * 0.03f
+    let hitSquash = if e.HitFlash > 0.1f then 1.09f else 1.0f
+    let drawW = sizePx * hitSquash * (1.0f / breathe)
+    let drawH = sizePx * breathe / hitSquash
 
     drawSpriteBottomCentered(
       {
         Texture = tex
         FeetPos = feet
-        SizePx = sizePx
+        WidthPx = drawW
+        HeightPx = drawH
         FlipX = e.Facing > 0f
         Tint = tint
         Layer = layer
@@ -1348,6 +1466,7 @@ module ArenaView =
         )
 
     drawProjectilesAndBeams(frame, buffer)
+    drawAmbientMotes(frame, buffer)
     drawParticles(frame, buffer)
     drawFloatingTexts(frame, font, buffer)
     drawHud(frame, font, buffer)

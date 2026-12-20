@@ -104,7 +104,7 @@ module Swarms =
   let init(initialStage: StageDef) : SwarmsModel =
     SwarmsModel(
       stageIndex = initialStage.Index,
-      initialBossMaxHp = initialStage.BaseEnemyHp * 4.5
+      initialBossMaxHp = initialStage.BaseEnemyHp * 5.2
     )
 
   let publishSnapshots(model: SwarmsModel) : unit =
@@ -163,7 +163,7 @@ module Swarms =
     model.BossSpawned.Set false
     model.StageCleared.Set false
     model.ContactDrainRate.Set 0.0<Stamina / Seconds>
-    model.CurrentBossMaxHp.Set(stage.BaseEnemyHp * 4.5)
+    model.CurrentBossMaxHp.Set(stage.BaseEnemyHp * 5.2)
     publishSnapshots model
 
   let resetToStage
@@ -178,7 +178,7 @@ module Swarms =
     model.BossSpawned.Set false
     model.StageCleared.Set false
     model.ContactDrainRate.Set 0.0<Stamina / Seconds>
-    model.CurrentBossMaxHp.Set(stage.BaseEnemyHp * 4.5)
+    model.CurrentBossMaxHp.Set(stage.BaseEnemyHp * 5.2)
     publishSnapshots model
 
   let enemyCount(model: SwarmsModel) : int = model.Entries.Count
