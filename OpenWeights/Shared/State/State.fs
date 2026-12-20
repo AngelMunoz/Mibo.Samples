@@ -6,12 +6,14 @@ open OpenWeights.State.Systems
 type WorldConfig = {
   StartingTokens: float<Tokens>
   InitialStageIndex: int<StageIdx>
+  SavePath: string
 }
 
 module WorldConfig =
   let defaults: WorldConfig = {
     StartingTokens = 0.0<Tokens>
     InitialStageIndex = 0<StageIdx>
+    SavePath = Persistence.defaultSavePath()
   }
 
 type State = {
@@ -21,11 +23,14 @@ type State = {
   Stamina: StaminaModel
   Debuffs: DebuffsModel
   Effects: EffectsModel
+  Prestige: PrestigeModel
+  Audio: AudioBank
   Movement: PartyMovementModel
   Projections: Projections
   Arena: cval<ArenaLayout>
   Elapsed: cval<float32>
   StatusBanner: cval<string>
+  SavePath: string
 }
 
 [<Sealed>]
@@ -45,8 +50,10 @@ module State =
       let stamina = Stamina.init()
       let debuffs = Debuffs.init()
       let effects = Effects.init()
+      let prestige = Prestige.init()
+      let audio = AudioBank.init()
       let movement = PartyMovement.init layout
-      let projections = Projections(economy, swarms, stamina)
+      let projections = Projections(economy, swarms, stamina, prestige)
 
       {
         Economy = economy
@@ -55,11 +62,14 @@ module State =
         Stamina = stamina
         Debuffs = debuffs
         Effects = effects
+        Prestige = prestige
+        Audio = audio
         Movement = movement
         Projections = projections
         Arena = CVal.create layout
         Elapsed = CVal.create 0f
         StatusBanner =
           CVal.create
-            "Arrows/WASD/Click: Move (2.5s -> Auto) | TAB: Auto | SPACE: Volley | Click or 1-8: Upgrades | ENTER: Next"
+            "Arrows/Click: Move | TAB: Auto | SPACE: Volley | 1-8: Buy | F5/F9: Save/Load | M: Mute"
+        SavePath = cfg.SavePath
       })

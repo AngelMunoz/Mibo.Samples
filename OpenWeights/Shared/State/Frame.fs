@@ -35,6 +35,11 @@ module Frame =
     BossHpRatio: float32
     StageCleared: bool
     CanBreakthrough: bool
+    CanPrestige: bool
+    PendingShards: int
+    OpenRsiCount: int
+    OpenWeightShards: int
+    AudioMuted: bool
     Enemies: EnemyView[]
     Projectiles: ProjectileView[]
     Beams: BeamArcView[]
@@ -83,6 +88,11 @@ module Frame =
         BossHpRatio = AVal.getValue p.BossHpRatio
         StageCleared = AVal.getValue state.Swarms.StageCleared
         CanBreakthrough = AVal.getValue p.CanBreakthrough
+        CanPrestige = AVal.getValue p.CanPrestige
+        PendingShards = AVal.getValue p.PendingShards
+        OpenRsiCount = AVal.getValue p.OpenRsiCount
+        OpenWeightShards = AVal.getValue p.OpenWeightShards
+        AudioMuted = AVal.getValue state.Audio.Muted
         Enemies = AVal.getValue state.Swarms.EnemiesSnapshot
         Projectiles = AVal.getValue state.Projectiles.ProjectilesSnapshot
         Beams = AVal.getValue state.Projectiles.BeamsSnapshot

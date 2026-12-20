@@ -34,6 +34,11 @@ module Frame =
     BossHpRatio: float32
     StageCleared: bool
     CanBreakthrough: bool
+    CanPrestige: bool
+    PendingShards: int
+    OpenRsiCount: int
+    OpenWeightShards: int
+    AudioMuted: bool
     Enemies: EnemyView[]
     Projectiles: ProjectileView[]
     Beams: BeamArcView[]

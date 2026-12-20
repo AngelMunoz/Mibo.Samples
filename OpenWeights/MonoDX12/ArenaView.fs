@@ -851,6 +851,14 @@ module ArenaView =
         let shown = min frame.KillsInStage frame.Stage.KillsToBreakthrough
         $"Clears: {shown}/{frame.Stage.KillsToBreakthrough}"
 
+    let prestigeSuffix =
+      if frame.OpenWeightShards > 0 then
+        $" | Shards: {frame.OpenWeightShards} (+{frame.OpenWeightShards * 50}%%)"
+      else
+        ""
+
+    let muteSuffix = if frame.AudioMuted then " | MUTED" else ""
+
     buffer
       .fillRect(
         0f,
@@ -862,7 +870,7 @@ module ArenaView =
       )
       .text(
         font,
-        $"OPENWEIGHTS - {frame.Stage.CompanyName} | {frame.Stage.Title}",
+        $"OPENWEIGHTS - {frame.Stage.CompanyName} | {frame.Stage.Title}{muteSuffix}",
         Vector2(20f, 10f),
         1.1f,
         tint = Mibo.Color.rgb 120uy 210uy 255uy,
@@ -870,7 +878,7 @@ module ArenaView =
       )
       .text(
         font,
-        $"Tokens: {int frame.Tokens} | DPS: {float frame.TotalDps:F1}/s | Swarm: {frame.Enemies.Length} | {progressText} | Reboots: {frame.RebootCount}",
+        $"Tokens: {int frame.Tokens} | DPS: {float frame.TotalDps:F1}/s | {progressText} | Reboots: {frame.RebootCount}{prestigeSuffix}",
         Vector2(20f, 36f),
         0.95f,
         tint = Mibo.Color.rgb 235uy 240uy 248uy,
@@ -992,6 +1000,25 @@ module ArenaView =
           10f,
           Mibo.Color.rgb 240uy 68uy 96uy,
           layer = Layers.UiPanel
+        )
+        .drop()
+    elif frame.CanPrestige then
+      buffer
+        .fillRect(
+          370f,
+          76f,
+          540f,
+          34f,
+          Mibo.Color.rgb 98uy 52uy 168uy,
+          layer = Layers.UiPanel
+        )
+        .text(
+          font,
+          $"OPEN RSI READY - PRESS [P] (+{frame.PendingShards} SHARDS)",
+          Vector2(412f, 85f),
+          0.95f,
+          tint = Mibo.Color.rgb 245uy 236uy 255uy,
+          layer = Layers.Labels
         )
         .drop()
     elif frame.CanBreakthrough then

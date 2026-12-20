@@ -27,9 +27,22 @@ module Application =
 
   val breakthroughStage: state: State -> unit
 
+  val captureSaveData: state: State -> SaveData
+
+  val applySaveData:
+    data: SaveData * state: State -> Result<unit, StageLoadError>
+
+  val saveGame: state: State -> Result<unit, SaveError>
+
+  val loadGame: state: State -> Result<unit, LoadError>
+
+  val triggerPrestige: state: State -> Result<int, StageLoadError>
+
+  val toggleMute: state: State -> unit
+
   val init:
     getState: (unit -> State) ->
-    _ctx: AdaptiveFrameContext ->
+    ctx: AdaptiveFrameContext ->
       AdaptiveInit<Frame.RenderFrame>
 
   val update:

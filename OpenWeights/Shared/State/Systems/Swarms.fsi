@@ -61,6 +61,9 @@ module Swarms =
 
   val resetWave: stage: StageDef * model: SwarmsModel -> unit
 
+  val resetToStage:
+    stage: StageDef * totalKills: int * model: SwarmsModel -> unit
+
   val enemyCount: model: SwarmsModel -> int
 
   val enemyIdAt: index: int * model: SwarmsModel -> int

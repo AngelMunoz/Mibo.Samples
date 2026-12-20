@@ -33,3 +33,5 @@ module Stamina =
   val softReboot: maxStamina: float<Stamina> * model: StaminaModel -> int
 
   val restoreFull: maxStamina: float<Stamina> * model: StaminaModel -> unit
+
+  val restoreRebootCount: count: int * model: StaminaModel -> unit
