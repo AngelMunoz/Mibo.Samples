@@ -703,6 +703,9 @@ module Application =
     | ValueSome audio -> AudioBank.attach(audio, state.Audio)
     | ValueNone -> ()
 
+    ctx.Audio.setMusicVolume 0.80f
+    ctx.Audio.playMusic AudioBank.AmbientMusicKey
+
     AdaptiveInit.ofFrameBuilder(Frame.force getState)
 
   let update

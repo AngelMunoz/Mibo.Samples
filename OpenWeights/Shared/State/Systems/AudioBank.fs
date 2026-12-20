@@ -68,8 +68,6 @@ module AudioBank =
 
   let attach(audio: IAudio, bank: AudioBank) : unit =
     bank.Service <- ValueSome audio
-    audio.SetMusicVolume 0.80f
-    audio.PlayMusic AmbientMusicKey
     let muted = AVal.getValue bank.Muted
     audio.SetMasterVolume(if muted then 0f else 1f)
 

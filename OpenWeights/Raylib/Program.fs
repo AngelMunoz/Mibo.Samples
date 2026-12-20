@@ -78,7 +78,7 @@ let main _ =
       )
       AdaptiveRaylibProgram.Music(
         "ow_ambient",
-        "openweights/audio/ow_ambient.ogg"
+        "openweights/audio/ow_ambient.wav"
       )
     ]
 

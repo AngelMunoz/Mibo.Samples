@@ -84,9 +84,9 @@ type Builder() =
       )
 
     content.Include(
-      "openweights/audio/ow_ambient.ogg",
+      "openweights/audio/ow_ambient.wav",
       "openweights/audio/ow_ambient",
-      OggImporter(),
+      WavImporter(),
       songProcessor()
     )
 
