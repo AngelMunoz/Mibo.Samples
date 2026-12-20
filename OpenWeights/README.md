@@ -6,22 +6,38 @@ Five `.NET` programming languages (**F#**, **C#**, **G#**, **Mew**, and **Oly**)
 
 ## Campaign Ladder
 
-| Stage | World | Boss | Parody | Signature Debuff | KDL Arena |
-|---|---|---|---|---|---|
-| 1 | ClosedAI | **Quip-4o** | GPT-4o / mini | `Free-Tier Cap` | `closedai_1_quip.kdl` |
-| 2 | ClosedAI | **Ruminate-o3** | o3 | `Endless Thinking Loop` (slow) | `closedai_2_ruminate.kdl` |
-| 3 | ClosedAI | **Paywall Sovereign** | ClosedAI Corp | `Weekly Quota Depleted` (slow) | `closedai_3_paywall.kdl` |
-| 4 | Misantropic | **Couplet** | Haiku | `Polite Refusal Zone` (slow) | `misantropic_4_couplet.kdl` |
-| 5 | Misantropic | **Ballad** | Sonnet | `Context Compaction` (slow) | `misantropic_5_ballad.kdl` |
-| 6 | Misantropic | **Symphony** | Opus | `Max Effort Overclock` (dual cast) | `misantropic_6_symphony.kdl` |
-| 7 | Misantropic | **Hypocrite Singularity** | Misantropic (Final) | `Moral Lecture Aura` + `Regulatory Capture Field` (dual cast) | `misantropic_7_throne.kdl` |
+Stages are interleaved by model tier between **Misantropic** and **ClosedAI** (`36x36` to `48x48` KDL arenas with viewport culling and up to `140` active enemies):
 
-## Heroes & Upgrades
+| Stage | Tier | Company | Boss | Parody | Signature Debuff | KDL Arena |
+|---|---|---|---|---|---|---|
+| 1 | 1 | Misantropic | **Couplet** | Haiku | `Polite Refusal` (slow) | `misantropic_1_couplet.kdl` |
+| 2 | 1 | ClosedAI | **Quip-4o** | GPT-4o / mini | `Free-Tier Cap` | `closedai_2_quip.kdl` |
+| 3 | 2 | Misantropic | **Ballad** | Sonnet | `Context Compaction` (slow) | `misantropic_3_ballad.kdl` |
+| 4 | 2 | ClosedAI | **Ruminate-o3** | o3 | `Endless Thinking Loop` (slow) | `closedai_4_ruminate.kdl` |
+| 5 | 3 | Misantropic | **Symphony** | Opus | `Refusal Policy` (dual cast) | `misantropic_5_symphony.kdl` |
+| 6 | 3 | ClosedAI | **Paywall Sovereign** | ClosedAI Corp | `Weekly Quota Depleted` (slow) | `closedai_6_paywall.kdl` |
+| 7 | 4 | Misantropic | **Hypocrite Singularity** | Misantropic (Final) | `Moral Lecture Aura` + `Regulatory Capture Field` (dual cast) | `misantropic_7_throne.kdl` |
 
-- **Heroes:** `F#` (starter — cyan `|>` bolts), `C#` (violet prism shards), `G#` (emerald adaptive chain arcs), `Mew` (pink crescent darts), `Oly` (amber IL rail lance).
-- **Upgrades:** `let inline` (+click damage), `Source Generators` (+flat DPS), `NativeAOT` (×1.35 DPS multiplier + slight drain reduction), `Span<T> Zero-Alloc` (+15 max Heap Stamina, −15% drain), and hero recruitment cards.
-- **No HP — `.NET` Heap Stamina:** Swarm contact and boss ground hazards drain Stamina. Reaching `0` triggers a **Soft Reboot** that resets the current wave while preserving all Tokens, Upgrades, Recruited Languages, and Prestige Shards.
-- **Open RSI Prestige:** Clearing Stage 7 unlocks `[P]` to reset the run back to Stage 1 (`F#` solo) in exchange for permanent **Open Weight Shards** (`+50%` DPS and `+10%` base Stamina per shard).
+## Heroes, Upgrades & Skills
+
+- **Heroes:** `F#` (starter - cyan `|>` bolts), `C#` (violet prism shards), `G#` (emerald adaptive chain arcs), `Mew` (pink crescent darts), `Oly` (amber IL rail lance).
+- **Upgrades (15 total, split across tabs):**
+  - `[F1] GLOBAL` - runtime upgrades (`NativeAOT`, `Span<T> Zero-Alloc`, `Server GC + PGO`, `SIMD Vector<T>`) and hero recruitment (`C#`, `G#`, `Mew`, `Oly`).
+  - `[F2] SQUAD` - language-bound upgrades locked until the owning hero is recruited (`F#: let inline`, `F#: Active Patterns`, `C#: Source Generators`, `C#: Roslyn Analyzers`, `G#: Adaptive Graph`, `Mew: Minimalist Kernel`, `Oly: Direct-IL Emit`).
+  - `[F3] AUTO` - auto-buy policies (`ManualOnly`, `RecruitFirst`, `GlobalFirst`, `CheapestFirst`, `Focus F#`, `Survival (Stam)`, `Random`) plus the `Auto-Advance / FARM` toggle.
+- **Active Skills (6 total):**
+  - `[Q] Pipeline` (`PipelineOverdrive`, starter, 20s cd, `5.0x DPS`)
+  - `[E] GC.Collect` (`GcCollect`, starter, 40s cd, clears ground hazards and restores 40% Stamina)
+  - `[R] Roslyn` (`RoslynStorm`, unlocks with `C#`, 28s cd, `6.0x DPS`)
+  - `[F] Cascade` (`ReactiveCascade`, unlocks with `G#`, 32s cd, `6.5x DPS`)
+  - `[X] Crescent` (`CrescentBarrage`, unlocks with `Mew`, 26s cd, `7.2x DPS`)
+  - `[C] IL Lance` (`DirectIlLance`, unlocks with `Oly`, 34s cd, `8.5x DPS`)
+- **No HP - `.NET` Heap Stamina:** Swarm contact and boss ground hazards drain Stamina. Reaching `0` triggers a **Soft Reboot** that resets the current wave and wipes uncollected floor shards while keeping Tokens, Upgrades, Recruited Heroes, and Prestige Shards.
+- **Shard Collection Rules:**
+  - In `Auto-Pilot` + `FARM` (`Auto-Advance: OFF`) after clearing a stage, the squad sweeps across the map to collect remaining floor shards.
+  - On stage advance (manual `Enter` or `Auto-Advance: ON`), all dropped floor shards are collected without killing remaining live enemies.
+  - Soft Reboot wipes uncollected floor shards to prevent infinite-reboot farming.
+- **Open RSI Prestige:** Clearing Stage 7 unlocks `[P]` to reset back to Stage 1 (`F#` solo) in exchange for permanent **Open Weight Shards** (`+50%` DPS and `+10%` base Stamina per shard).
 
 ## Controls
 
@@ -30,11 +46,22 @@ Five `.NET` programming languages (**F#**, **C#**, **G#**, **Mew**, and **Oly**)
 | `Arrows` / `WASD` / Left-click arena | Manual isometric movement (`2.5s` idle hands off to **Auto-Pilot**) |
 | `Tab` | Toggle Auto-Pilot manually |
 | `Space` / Left-click arena | Fire manual burst volley |
-| `1`–`8` or click upgrade cards | Buy upgrades / recruit heroes |
-| `Enter` | Advance to the next stage after defeating a boss |
+| `F1` / `F2` / `F3` | Switch bottom tray tab (`GLOBAL` / `SQUAD` / `AUTO`) |
+| `1`-`8` or click cards | Buy upgrades / recruit heroes / select auto-buy policy or toggle `Auto-Advance` |
+| `Q` / `E` / `R` / `F` / `X` / `C` | Cast active skills |
+| `Enter` | Advance to the next stage after defeating a boss (uses the slow fade-out/fade-in transition) |
 | `P` | Trigger **Open RSI Prestige** (after clearing Stage 7) |
 | `F5` / `F9` | Save / Load (`%LocalAppData%\OpenWeights\save_v1.json`) |
-| `M` | Toggle audio mute (`Mibo.Audio.IAudio`) |
+| `M` | Toggle audio mute (SFX + soundtrack) |
+
+## Audio & Visual Assets
+
+All assets live in `assets/openweights/` (shared by Raylib and MonoGame; no duplicates):
+- **Sprites:** 5 hero sprites (with multi-frame animation sheets where available), 4 swarm sprites, 7 boss sprites.
+- **Skyboxes:** Illustrated ambient backdrops for **Misantropic** and **ClosedAI**, layered with per-stage horizon glow, parallax monoliths, and tier-scaled upward-drifting embers (`22` on Stage 1 up to `96` on Stage 7).
+- **Audio (ElevenLabs, mastered with `ffmpeg`):**
+  - 10 normalized 44.1 kHz mono WAV SFX (`ow_shoot`, `ow_kill`, `ow_shard`, `ow_upgrade`, `ow_skill`, `ow_hazard`, `ow_boss`, `ow_reboot`, `ow_clear`, `ow_prestige`).
+  - Looping ambient bed (`ow_ambient.wav`) plus 3 dynamic soundtrack loops (`ow_music_misantropic.wav`, `ow_music_closedai.wav`, `ow_music_boss.wav`) with the ambient bed layered underneath until multi-channel support lands (tracked in `AngelMunoz/Mibo#152`).
 
 ## Architecture
 
@@ -43,38 +70,38 @@ Follows the routed sub-system architecture with `.fsi` signature files gating vi
 ```text
 OpenWeights/
 ├── Shared/
-│   ├── Stages/              ← 7 distinct KDL 2.0 arenas loaded via Mibo.Markup
+│   ├── Stages/               <- 7 KDL 2.0 arenas (36x36-48x48) loaded via Mibo.Markup
 │   ├── State/
-│   │   ├── Domain.fs(i)     ← Units of measure, errors, UpgradeTray shared layout
-│   │   ├── IsoMath.fs(i)    ← 2.5D isometric projection & arena clamping
-│   │   ├── Catalog.fs(i)    ← 5 heroes, 8 upgrades, 7 campaign stages
-│   │   ├── StageLayout.fs(i)← Mibo.Markup KDL loader
-│   │   ├── Persistence.fs(i)← NativeAOT-safe Utf8JsonWriter/JsonDocument save/load
-│   │   ├── Projections.fs(i)← Derived adaptive values (DPS, Stamina, Prestige, cards)
-│   │   ├── State.fs(i)      ← Composition root
-│   │   ├── Frame.fs(i)      ← Forced RenderFrame snapshot barrier
+│   │   ├── Domain.fs(i)      <- Units of measure, BossId DU, UpgradeTray layout
+│   │   ├── IsoMath.fs(i)     <- 2.5D projection, viewport culling, obstacle sliding
+│   │   ├── Catalog.fs(i)     <- 5 heroes, 15 upgrades, 7 interleaved stages
+│   │   ├── StageLayout.fs(i) <- Mibo.Markup KDL loader (inlined struct pipeline)
+│   │   ├── Persistence.fs(i) <- NativeAOT-safe Utf8JsonWriter/JsonDocument save/load
+│   │   ├── Projections.fs(i) <- Derived adaptive values (DPS, Stamina, Prestige, cards)
+│   │   ├── State.fs(i)       <- Composition root & fade transition state
+│   │   ├── Frame.fs(i)       <- Forced RenderFrame snapshot barrier
 │   │   └── Systems/
 │   │       ├── Economy.fs(i)
-│   │       ├── Swarms.fs(i)
-│   │       ├── Projectiles.fs(i)
+│   │       ├── Swarms.fs(i)        <- O(N) spatial-hash separation (140 enemy cap)
+│   │       ├── Projectiles.fs(i)   <- Decoupled via SwarmQuery + per-hero audio hook
 │   │       ├── Stamina.fs(i)
-│   │       ├── Debuffs.fs(i)     ← Timed boss telegraphs & stamina/slow hazards
-│   │       ├── Effects.fs(i)     ← Pooled hit sparks & floating combat text
-│   │       ├── Prestige.fs(i)    ← Open RSI & permanent shards
-│   │       ├── AudioBank.fs(i)   ← Cooldown-throttled Mibo.Audio.IAudio wrapper
-│   │       └── PartyMovement.fs(i)← Hybrid manual + hazard-dodging Auto-Pilot
-│   ├── Application.fs(i)    ← Pure router between systems and events
-│   └── Input.fs(i)          ← Keyboard/mouse subscriptions (arena + upgrade tray)
-├── Shared.Tests/            ← Expecto suite (21 tests)
-├── Content/                 ← F# Content Builder (Monogram font + 16 sprites = 17 XNBs)
-├── Raylib/                  ← OpenWeights.RaylibHost (avoids Raylib_cs.Raylib clash)
-├── MonoDX12/                ← Canonical MonoGame client (linked by DX11/VK/GL)
+│   │       ├── Debuffs.fs(i)       <- Timed boss telegraphs & hazards
+│   │       ├── Effects.fs(i)       <- Pooled hit sparks & floating combat text
+│   │       ├── Prestige.fs(i)      <- Open RSI & permanent shards
+│   │       ├── AudioBank.fs(i)     <- Cooldown-throttled IAudio + dynamic track switching
+│   │       ├── Automation.fs(i)    <- Auto-buy policies & Auto-Advance toggle
+│   │       ├── Skills.fs(i)        <- 6 active skills & expanding wave VFX
+│   │       └── PartyMovement.fs(i) <- Smooth follow camera + Auto-Pilot shard sweeping
+│   ├── Application.fs(i)     <- Pure router between systems, intents, and fades
+│   └── Input.fs(i)           <- Keyboard/mouse subscriptions (arena + tray + skills)
+├── Shared.Tests/             <- Expecto suite (34 tests)
+├── Content/                  <- F# Content Builder (Monogram font + sprites + skyboxes + audio)
+├── Raylib/                   <- OpenWeights.RaylibHost (avoids Raylib_cs.Raylib clash)
+├── MonoDX12/                 <- Canonical MonoGame client (linked by DX11/VK/GL)
 ├── MonoDX11/
 ├── MonoVK/
 └── MonoGL/
 ```
-
-Assets live in `assets/openweights/` (5 hero sprites, 4 swarm sprites, 7 boss sprites).
 
 ## Building, Running & Testing
 
@@ -90,18 +117,17 @@ dotnet build OpenWeights/MonoGL/MonoGL.fsproj
 dotnet test OpenWeights/Shared.Tests/Shared.Tests.fsproj
 
 # Run a backend (Windows ARM64: add -r win-x64 --self-contained for Raylib)
-dotnet run --project OpenWeights/Raylib
-dotnet run --project OpenWeights/MonoVK
+dotnet run --project OpenWeights/Raylib -r win-x64 --self-contained
+dotnet run --project OpenWeights/MonoDX12
 ```
 
 ## Mibo Battle-Test Findings
 
-During development and live Agent Bridge testing, we identified three concrete upstream framework findings worth following up on in `Mibo/`:
-
-1. **`Mibo.Adaptive.CVal.UpdateTo` same-transaction bug** (`Mibo/src/Mibo.Adaptive/Core/Library.fs`, lines 813–818):
-   - `UpdateTo` compares `newValue` against the *pre-transaction committed* `value` rather than `pendingValue`. Writing `100 -> 0 -> 100` inside one `Transaction.run` treats the second write as a no-op and commits `0`.
-   - *Sample workaround:* `Stamina.softReboot` uses `.Set` directly.
+1. **`Mibo.Adaptive.CVal.UpdateTo` same-transaction bug** (`Mibo/src/Mibo.Adaptive/Core/Library.fs`, fixed upstream in PR `#151`):
+   - `UpdateTo` previously compared against the pre-transaction committed value instead of `pendingValue`.
 2. **Same-transaction reads of `CVal`:**
-   - Calling `AVal.getValue cval` after `cval.Set` within the same transaction returns the pre-transaction value. `Stamina.softReboot` returns the computed reboot count directly instead of re-reading.
-3. **Raylib default bitmap font glyph coverage:**
-   - Does not include Unicode em-dash (`—`), which renders as `?`. OpenWeights uses ASCII `-` across HUD strings for parity across backends.
+   - Calling `AVal.getValue cval` after `cval.Set` inside one `Transaction.run` returns the pre-transaction value. `Application.handleSwarmEvents` accumulates kill and token deltas locally per batch, and `applySaveData`/`triggerPrestige` restore full Stamina in a follow-up transaction after shard/upgrade updates commit.
+3. **Single music channel in `IAudio`:**
+   - Tracked in [AngelMunoz/Mibo#152](https://github.com/AngelMunoz/Mibo/issues/152) to allow native layering of ambient drones and stage/boss music.
+4. **Raylib default bitmap font glyph coverage:**
+   - Does not include Unicode em-dash (`—`). OpenWeights uses ASCII `-` across HUD strings for parity across backends.

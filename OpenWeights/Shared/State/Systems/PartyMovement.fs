@@ -29,6 +29,7 @@ type PartyMovementModel
   member val IdleTimer = CVal.create 0f
   member val Mode = CVal.create(defaultArg mode ControlMode.AutoPilot)
   member val WalkPhase = CVal.create 0f
+  member val IsMoving = CVal.create false
 
 module PartyMovement =
 
@@ -61,6 +62,7 @@ module PartyMovement =
     model.Position.Set startPos
     model.CameraPos.Set startPos
     model.MoveTarget.Set ValueNone
+    model.IsMoving.Set false
 
   let setHeldScreenDir(dir: Vector2, model: PartyMovementModel) : unit =
     model.HeldScreenDir.Set dir
@@ -277,11 +279,14 @@ module PartyMovement =
     if abs screenVelX > 0.05f then
       model.Facing.Set(if screenVelX >= 0f then 1f else -1f)
 
-    if outcome.Direction.LengthSquared() > 0.0025f then
+    let isMoving = outcome.Direction.LengthSquared() > 0.0025f
+
+    if isMoving then
       let rate = if outcome.Mode = AutoPilot then 6.5f else 9.0f
       let phase = AVal.getValue model.WalkPhase + dt * rate
       model.WalkPhase.Set phase
 
+    model.IsMoving.Set isMoving
     model.Position.Set clampedPos
     model.CameraPos.Set nextCam
     model.Mode.Set outcome.Mode

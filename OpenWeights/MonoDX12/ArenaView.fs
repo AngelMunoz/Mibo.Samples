@@ -87,6 +87,9 @@ module ArenaView =
     FeetPos: Vector2
     WidthPx: float32
     HeightPx: float32
+    FrameIndex: int
+    FrameCount: int
+    FlipX: bool
     Tint: Mibo.Color
     Layer: int<RenderLayer>
   }
@@ -108,13 +111,18 @@ module ArenaView =
     Font: SpriteFont
   }
 
-  let heroTexturePath(lang: LanguageId) : string =
+  let heroAnimTexturePath(lang: LanguageId) : string =
     match lang with
-    | FSharp -> "openweights/characters/fsharp"
-    | CSharp -> "openweights/characters/csharp"
-    | GSharp -> "openweights/characters/gsharp"
-    | Mew -> "openweights/characters/mew"
-    | Oly -> "openweights/characters/oly"
+    | FSharp -> "openweights/characters/fsharp_anim"
+    | CSharp -> "openweights/characters/csharp_anim"
+    | GSharp -> "openweights/characters/gsharp_anim"
+    | Mew -> "openweights/characters/mew_anim"
+    | Oly -> "openweights/characters/oly_anim"
+
+  let skyboxTexturePath(company: CompanyId) : string =
+    match company with
+    | ClosedAI -> "openweights/skyboxes/sky_closedai"
+    | Misantropic -> "openweights/skyboxes/sky_misantropic"
 
   let enemyTexturePath(stage: StageDef, kind: EnemyKind) : string =
     match stage.Company, kind with
@@ -142,7 +150,12 @@ module ArenaView =
     (args: SpriteDrawArgs, buffer: RenderBuffer2D)
     : unit =
     let tex = args.Texture
-    let src = Microsoft.Xna.Framework.Rectangle(0, 0, tex.Width, tex.Height)
+    let frameCount = max 1 args.FrameCount
+    let frameW = tex.Width / frameCount
+    let srcX = args.FrameIndex * frameW
+    let srcW = if args.FlipX then -frameW else frameW
+
+    let src = Microsoft.Xna.Framework.Rectangle(srcX, 0, srcW, tex.Height)
 
     let dest =
       Microsoft.Xna.Framework.Rectangle(
@@ -593,116 +606,83 @@ module ArenaView =
       Mibo.Color.rgb 86uy 14uy 32uy,
       Mibo.Color.rgb 255uy 68uy 108uy
 
-  let drawSkybox(frame: Frame.RenderFrame, buffer: RenderBuffer2D) : unit =
+  let drawSkybox
+    (frame: Frame.RenderFrame, assets: IAssets, buffer: RenderBuffer2D)
+    : unit =
     let topCol, midCol, glowCol = skyPalette frame.Stage
-    let bands = 16
-    let bandH = 800f / float32 bands
+    let skyTex = assets.Texture(skyboxTexturePath frame.Stage.Company)
+    let relX = frame.CameraPos.X - float32 frame.Arena.Width * 0.5f
+    let relY = frame.CameraPos.Y - float32 frame.Arena.Height * 0.5f
+    let panX = Math.Clamp(relX * 2.8f, -68f, 68f)
+    let panY = Math.Clamp(relY * 1.4f, -20f, 20f)
+    let skyLayer = Layers.Backdrop - 2<RenderLayer>
+    let washLayer = Layers.Backdrop - 1<RenderLayer>
 
-    for i in 0 .. bands - 1 do
-      let t = float32 i / float32(bands - 1)
+    let skySrc =
+      Microsoft.Xna.Framework.Rectangle(0, 0, skyTex.Width, skyTex.Height)
 
-      let c =
-        if t < 0.55f then
-          let u = t / 0.55f
+    let skyDest =
+      Microsoft.Xna.Framework.Rectangle(
+        int(-80f - panX),
+        int(-20f - panY),
+        1440,
+        810
+      )
 
-          let r =
-            byte(float32 topCol.R + (float32 midCol.R - float32 topCol.R) * u)
-
-          let g =
-            byte(float32 topCol.G + (float32 midCol.G - float32 topCol.G) * u)
-
-          let b =
-            byte(float32 topCol.B + (float32 midCol.B - float32 topCol.B) * u)
-
-          Mibo.Color.rgb r g b
-        else
-          let u = (t - 0.55f) / 0.45f
-          let r = byte(float32 midCol.R * (1f - u * 0.62f))
-          let g = byte(float32 midCol.G * (1f - u * 0.62f))
-          let b = byte(float32 midCol.B * (1f - u * 0.55f))
-          Mibo.Color.rgb r g b
-
-      buffer
-        .fillRect(
-          0f,
-          float32 i * bandH,
-          1280f,
-          bandH + 1f,
-          c,
-          layer = Layers.Backdrop
-        )
-        .drop()
-
-    // Distant ambient horizon pulse + parallax monolith/tower silhouettes
-    let pulse =
-      0.7f
-      + 0.3f
-        * MathF.Sin(frame.Elapsed * (0.45f + float32 frame.Stage.Tier * 0.15f))
-
-    let horizonAlpha =
-      byte(Math.Clamp((22f + float32 frame.Stage.Tier * 9f) * pulse, 12f, 76f))
-
-    let horizonY = 235f - frame.CameraPos.Y * 1.4f
+    let skyTint =
+      match frame.Stage.Company with
+      | ClosedAI -> Microsoft.Xna.Framework.Color(200, 212, 232, 255)
+      | Misantropic -> Microsoft.Xna.Framework.Color(220, 200, 198, 255)
 
     buffer
-      .fillEllipse(
-        640,
-        int horizonY,
-        720f,
-        145f,
+      .sprite(
+        SpriteState.create(skyTex, skyDest, skySrc)
+        |> SpriteState.withColor skyTint
+        |> SpriteState.withLayer skyLayer
+      )
+      .drop()
+
+    let washAlpha = byte(Math.Clamp(64 + frame.Stage.Tier * 11, 64, 118))
+
+    buffer
+      .fillRect(
+        0f,
+        0f,
+        1280f,
+        800f,
+        {
+          R = topCol.R
+          G = topCol.G
+          B = topCol.B
+          A = washAlpha
+        },
+        layer = washLayer
+      )
+      .drop()
+
+    let pulse =
+      0.6f
+      + 0.4f
+        * MathF.Sin(frame.Elapsed * (0.45f + float32 frame.Stage.Tier * 0.15f))
+
+    let glowAlpha =
+      byte(Math.Clamp((8f + float32 frame.Stage.Tier * 5f) * pulse, 6f, 34f))
+
+    buffer
+      .fillRect(
+        0f,
+        0f,
+        1280f,
+        594f,
         {
           R = glowCol.R
           G = glowCol.G
           B = glowCol.B
-          A = horizonAlpha
+          A = glowAlpha
         },
         layer = Layers.Backdrop
       )
       .drop()
-
-    // Parallax monolith silhouettes drifting gently with the camera
-    let monoShift = frame.CameraPos.X * 5.0f
-
-    let monoAlpha =
-      byte(Math.Clamp(60f + float32 frame.Stage.Tier * 14f, 60f, 125f))
-
-    for i in 0..11 do
-      let seedX = float32((i * 157 + 30) % 1440) - 80f
-      let rawX = (seedX - monoShift) % 1440f
-      let mx = (if rawX < 0f then rawX + 1440f else rawX) - 80f
-      let mw = 28f + float32((i * 23) % 44)
-      let mh = 95f + float32((i * 41) % 165) + float32 frame.Stage.Tier * 12f
-      let my = 310f - mh * 0.55f
-
-      buffer
-        .fillRect(
-          mx,
-          my,
-          mw,
-          mh,
-          {
-            R = byte(topCol.R / 2uy + 4uy)
-            G = byte(topCol.G / 2uy + 4uy)
-            B = byte(topCol.B / 2uy + 8uy)
-            A = monoAlpha
-          },
-          layer = Layers.Backdrop
-        )
-        .rectOutline(
-          mx,
-          my,
-          mw,
-          mh,
-          {
-            R = glowCol.R
-            G = glowCol.G
-            B = glowCol.B
-            A = byte(18 + frame.Stage.Tier * 8)
-          },
-          thickness = 1f,
-          layer = Layers.Backdrop
-        )
-        .drop()
 
   let drawAmbientMotes
     (frame: Frame.RenderFrame, buffer: RenderBuffer2D)
@@ -927,12 +907,34 @@ module ArenaView =
       IsoMath.worldToScreen(worldPos, frame.CameraPos, viewportCenter)
 
     let bobSin = abs(MathF.Sin(frame.WalkPhase + float32 idx * 1.1f))
-    let bob = bobSin * 5.5f
+
+    let bob =
+      if frame.IsMoving then
+        bobSin * 3.5f
+      else
+        MathF.Sin(frame.Elapsed * 2.6f + float32 idx * 1.1f) * 1.5f
+
     let layer = depthLayer worldPos
-    let stretch = 1.0f + (bobSin * 0.055f) + (frame.AttackPulse * 0.08f)
+
+    let stretch =
+      1.0f
+      + (if frame.IsMoving then bobSin * 0.028f else 0f)
+      + (frame.AttackPulse * 0.045f)
+
     let squash = 1.0f / stretch
-    let drawW = 82f * squash
-    let drawH = 82f * stretch
+    let drawW = 88f * squash
+    let drawH = 88f * stretch
+
+    let frameIdx =
+      if frame.AttackPulse > 0.35f then
+        3
+      elif frame.IsMoving then
+        let step =
+          int(MathF.Floor(frame.WalkPhase / 1.85f + float32 idx * 0.5f)) &&& 1
+
+        if step = 0 then 1 else 2
+      else
+        0
 
     let tint =
       if lowStamina && int(frame.Elapsed * 8f) % 2 = 0 then
@@ -950,8 +952,8 @@ module ArenaView =
     )
     |> ignore
 
-    let tex = args.Assets.Texture(heroTexturePath hero.Id)
-    let feet = Vector2(ground.X + lunge, ground.Y - bob + 4f)
+    let tex = args.Assets.Texture(heroAnimTexturePath hero.Id)
+    let feet = Vector2(ground.X + lunge, ground.Y - bob + 5f)
 
     if frame.AttackPulse > 0.2f then
       let aura = langColor hero.Id
@@ -977,6 +979,9 @@ module ArenaView =
         FeetPos = feet
         WidthPx = drawW
         HeightPx = drawH
+        FrameIndex = frameIdx
+        FrameCount = 4
+        FlipX = frame.PartyFacing < 0f
         Tint = tint
         Layer = layer
       },
@@ -987,7 +992,7 @@ module ArenaView =
       .text(
         args.Font,
         hero.Name,
-        Vector2(MathF.Round(feet.X - 8f), MathF.Round(feet.Y - 92f)),
+        Vector2(MathF.Round(feet.X - 8f), MathF.Round(feet.Y - 94f)),
         0.9f,
         tint = Mibo.Color.rgb 240uy 248uy 255uy,
         layer = layer
@@ -1070,6 +1075,9 @@ module ArenaView =
         FeetPos = feet
         WidthPx = drawW
         HeightPx = drawH
+        FrameIndex = 0
+        FrameCount = 1
+        FlipX = e.Facing > 0f
         Tint = tint
         Layer = layer
       },
@@ -1849,6 +1857,12 @@ module ArenaView =
 
     buffer.setSamplerState(
       SamplerState.LinearClamp,
+      layer = Layers.Backdrop - 2<RenderLayer>
+    )
+    |> ignore
+
+    buffer.setSamplerState(
+      SamplerState.LinearClamp,
       layer = Layers.EntitiesBase
     )
     |> ignore
@@ -1856,7 +1870,7 @@ module ArenaView =
     buffer.setSamplerState(SamplerState.LinearClamp, layer = Layers.Labels)
     |> ignore
 
-    drawSkybox(frame, buffer)
+    drawSkybox(frame, assets, buffer)
 
     drawFloor(frame, buffer)
     drawArenaOverlays(frame, buffer)

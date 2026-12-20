@@ -21,6 +21,7 @@ module Frame =
     ControlMode: ControlMode
     IdleTimer: float32
     WalkPhase: float32
+    IsMoving: bool
     AttackPulse: float32
     Stamina: float<Stamina>
     MaxStamina: float<Stamina>
@@ -83,6 +84,7 @@ module Frame =
         ControlMode = AVal.getValue state.Movement.Mode
         IdleTimer = AVal.getValue state.Movement.IdleTimer
         WalkPhase = AVal.getValue state.Movement.WalkPhase
+        IsMoving = AVal.getValue state.Movement.IsMoving
         AttackPulse = AVal.getValue state.Swarms.AttackPulse
         Stamina = AVal.getValue state.Stamina.Current
         MaxStamina = AVal.getValue p.MaxStamina

@@ -20,6 +20,7 @@ module Frame =
     ControlMode: ControlMode
     IdleTimer: float32
     WalkPhase: float32
+    IsMoving: bool
     AttackPulse: float32
     Stamina: float<Stamina>
     MaxStamina: float<Stamina>

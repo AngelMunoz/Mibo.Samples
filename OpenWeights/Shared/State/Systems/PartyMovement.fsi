@@ -31,6 +31,7 @@ type PartyMovementModel =
   member IdleTimer: cval<float32>
   member Mode: cval<ControlMode>
   member WalkPhase: cval<float32>
+  member IsMoving: cval<bool>
 
 module PartyMovement =
 
