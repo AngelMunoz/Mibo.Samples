@@ -74,10 +74,9 @@ type ProjectilesModel() =
   member val Beams = ResizeArray<BeamEntry>(24) with get
   member val Cooldowns = Array.create 5 0.0f with get
 
-  member val ProjectilesSnapshot =
-    CVal.create<ProjectileView[]> [||] with get, set
+  member val ProjectilesSnapshot = CVal.create<ProjectileView[]> [||]
 
-  member val BeamsSnapshot = CVal.create<BeamArcView[]> [||] with get, set
+  member val BeamsSnapshot = CVal.create<BeamArcView[]> [||]
 
 module Projectiles =
 
@@ -144,8 +143,8 @@ module Projectiles =
         LifeRatio = ratio
       }
 
-    model.ProjectilesSnapshot.UpdateTo projArr |> ignore
-    model.BeamsSnapshot.UpdateTo beamArr |> ignore
+    model.ProjectilesSnapshot.Set projArr
+    model.BeamsSnapshot.Set beamArr
 
   let clear(model: ProjectilesModel) : unit =
     model.Entries.Clear()
@@ -177,12 +176,10 @@ module Projectiles =
     Vector2(v.X * c - v.Y * s, v.X * s + v.Y * c)
 
   let fireManualVolley
-    (args: ManualVolleyArgs, swarms: SwarmsModel, model: ProjectilesModel)
+    (args: ManualVolleyArgs, query: SwarmQuery, model: ProjectilesModel)
     : unit =
     let dir =
-      match
-        Swarms.tryFindNearestEnemyPos(args.Origin, AttackRange + 4f, swarms)
-      with
+      match query.TryFindNearestEnemyPos(args.Origin, AttackRange + 4f) with
       | ValueSome target -> target - args.Origin
       | ValueNone -> Vector2(1f, -0.35f)
 
@@ -200,18 +197,18 @@ module Projectiles =
     )
 
   let fireChainLightning
-    (args: ChainArgs, swarms: SwarmsModel, model: ProjectilesModel)
-    : SwarmEvent list option =
-    match Swarms.tryFindNearestEnemy(args.Origin, AttackRange, swarms) with
+    (args: ChainArgs, query: SwarmQuery, model: ProjectilesModel)
+    : ProjectileHit list option =
+    match query.TryFindNearestEnemy(args.Origin, AttackRange) with
     | ValueNone -> None
     | ValueSome firstIdx ->
-      let events = ResizeArray<SwarmEvent>()
+      let hits = ResizeArray<ProjectileHit>()
       let mutable curOrigin = args.Origin
       let mutable curIdx = firstIdx
       let mutable jumpsLeft = 3
 
       while jumpsLeft > 0 && curIdx >= 0 do
-        let targetPos = Swarms.enemyPosAt(curIdx, swarms)
+        let targetPos = query.EnemyPosAt curIdx
 
         model.Beams.Add {
           Lang = GSharp
@@ -221,32 +218,25 @@ module Projectiles =
           MaxLife = 0.22f
         }
 
-        match
-          Swarms.applyDamageAt(
-            {
-              EnemyIndex = curIdx
-              Damage = args.Damage
-              Stage = args.Stage
-            },
-            swarms
-          )
-        with
-        | ValueSome ev -> events.Add ev
-        | ValueNone -> ()
+        hits.Add {
+          EnemyIndex = curIdx
+          Damage = args.Damage
+          Stage = args.Stage
+        }
 
-        let prevId = Swarms.enemyIdAt(curIdx, swarms)
+        let prevId = query.EnemyIdAt curIdx
         curOrigin <- targetPos
         jumpsLeft <- jumpsLeft - 1
 
-        match Swarms.tryFindNextChainEnemy(curOrigin, prevId, swarms) with
+        match query.TryFindNextChainEnemy(curOrigin, prevId) with
         | ValueSome nextIdx -> curIdx <- nextIdx
         | ValueNone -> curIdx <- -1
 
-      Some(Seq.toList events)
+      Some(Seq.toList hits)
 
   let fireLanguageAttack
-    (args: HeroFireArgs, swarms: SwarmsModel, model: ProjectilesModel)
-    : SwarmEvent list option =
+    (args: HeroFireArgs, query: SwarmQuery, model: ProjectilesModel)
+    : ProjectileHit list option =
     let heroScale =
       let totalWeight =
         args.Tick.ActiveHeroes |> Array.sumBy(fun h -> float h.BaseDps)
@@ -267,11 +257,11 @@ module Projectiles =
           Damage = volleyDmg * 0.72
           Stage = args.Tick.Stage
         },
-        swarms,
+        query,
         model
       )
     | other ->
-      match Swarms.tryFindNearestEnemyPos(args.Origin, AttackRange, swarms) with
+      match query.TryFindNearestEnemyPos(args.Origin, AttackRange) with
       | ValueNone -> None
       | ValueSome targetPos ->
         let baseDir = targetPos - args.Origin
@@ -337,10 +327,10 @@ module Projectiles =
         Some []
 
   let tick
-    (args: ProjectileTickArgs, swarms: SwarmsModel, model: ProjectilesModel)
-    : SwarmEvent list =
+    (args: ProjectileTickArgs, query: SwarmQuery, model: ProjectilesModel)
+    : ProjectileHit list =
     let dt = max 0f args.Dt
-    let events = ResizeArray<SwarmEvent>()
+    let hits = ResizeArray<ProjectileHit>()
 
     args.ActiveHeroes
     |> Array.iteri(fun idx hero ->
@@ -358,18 +348,18 @@ module Projectiles =
               Origin = origin
               Tick = args
             },
-            swarms,
+            query,
             model
           )
         with
-        | Some firedEvents ->
-          for ev in firedEvents do
-            events.Add ev
+        | Some firedHits ->
+          for h in firedHits do
+            hits.Add h
 
           model.Cooldowns[slot] <- cooldownOf hero.Id
         | None -> ())
 
-    let count = Swarms.enemyCount swarms
+    let count = query.EnemyCount()
     let mutable pIdx = model.Entries.Count - 1
 
     while pIdx >= 0 do
@@ -390,12 +380,12 @@ module Projectiles =
         let mutable lastHitId = p.LastHitId
 
         for eIdx in 0 .. count - 1 do
-          if pierceLeft > 0 && Swarms.enemyAliveAt(eIdx, swarms) then
-            let eId = Swarms.enemyIdAt(eIdx, swarms)
+          if pierceLeft > 0 && query.EnemyAliveAt eIdx then
+            let eId = query.EnemyIdAt eIdx
 
             if eId <> lastHitId then
-              let hitDist = p.Radius + Swarms.enemyRadiusAt(eIdx, swarms)
-              let ePos = Swarms.enemyPosAt(eIdx, swarms)
+              let hitDist = p.Radius + query.EnemyRadiusAt eIdx
+              let ePos = query.EnemyPosAt eIdx
 
               if
                 Vector2.DistanceSquared(nextPos, ePos) <= hitDist * hitDist
@@ -403,18 +393,11 @@ module Projectiles =
                 lastHitId <- eId
                 pierceLeft <- pierceLeft - 1
 
-                match
-                  Swarms.applyDamageAt(
-                    {
-                      EnemyIndex = eIdx
-                      Damage = p.Damage
-                      Stage = args.Stage
-                    },
-                    swarms
-                  )
-                with
-                | ValueSome ev -> events.Add ev
-                | ValueNone -> ()
+                hits.Add {
+                  EnemyIndex = eIdx
+                  Damage = p.Damage
+                  Stage = args.Stage
+                }
 
         if pierceLeft <= 0 then
           model.Entries.RemoveAt pIdx
@@ -444,4 +427,4 @@ module Projectiles =
       bIdx <- bIdx - 1
 
     publishSnapshots model
-    Seq.toList events
+    Seq.toList hits

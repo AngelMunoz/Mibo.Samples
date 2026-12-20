@@ -71,7 +71,7 @@ let tests =
         // Force stamina exhaustion directly inside an intent
         runner.Post(fun () ->
           Transaction.run(fun () ->
-            state.Stamina.Current.UpdateTo 0.0<Stamina> |> ignore
+            state.Stamina.Current.Set 0.0<Stamina>
             Application.handleStaminaEvents(state, [ StaminaExhausted ]))
           |> ignore)
 

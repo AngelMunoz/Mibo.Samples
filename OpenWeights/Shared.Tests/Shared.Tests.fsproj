@@ -10,7 +10,9 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Include="DomainTests.fsi" />
     <Compile Include="DomainTests.fs" />
+    <Compile Include="StageLayoutTests.fsi" />
     <Compile Include="StageLayoutTests.fs" />
     <Compile Include="ApplicationTests.fsi" />
     <Compile Include="ApplicationTests.fs" />

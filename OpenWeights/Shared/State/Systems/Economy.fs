@@ -4,20 +4,21 @@ open System
 open Mibo.Adaptive
 open OpenWeights.State
 
-type EconomyModel() =
-  member val Tokens = CVal.create 0.0<Tokens> with get, set
-  member val TotalTokensEarned = CVal.create 0.0<Tokens> with get, set
-  member val UpgradeLevels = CMap.empty<UpgradeId, int<Level>> with get, set
-  member val UnlockedLanguages = CMap.empty<LanguageId, bool> with get, set
+type EconomyModel(?startingTokens: float<Tokens>) =
+  let initial = defaultArg startingTokens 0.0<Tokens>
+  let unlocked = CMap.empty<LanguageId, bool>
+
+  do unlocked |> CMap.addOrUpdate FSharp true
+
+  member val Tokens = CVal.create initial
+  member val TotalTokensEarned = CVal.create initial
+  member val UpgradeLevels = CMap.empty<UpgradeId, int<Level>>
+  member val UnlockedLanguages = unlocked
 
 module Economy =
 
   let init(startingTokens: float<Tokens>) : EconomyModel =
-    let model = EconomyModel()
-    model.Tokens.Set startingTokens
-    model.TotalTokensEarned.Set startingTokens
-    model.UnlockedLanguages |> CMap.addOrUpdate FSharp true
-    model
+    EconomyModel(startingTokens = startingTokens)
 
   let levelOf(upgradeId: UpgradeId, model: EconomyModel) : int<Level> =
     model.UpgradeLevels
@@ -32,8 +33,8 @@ module Economy =
     if amount > 0.0<Tokens> then
       let current = AVal.getValue model.Tokens
       let total = AVal.getValue model.TotalTokensEarned
-      model.Tokens.UpdateTo(current + amount) |> ignore
-      model.TotalTokensEarned.UpdateTo(total + amount) |> ignore
+      model.Tokens.Set(current + amount)
+      model.TotalTokensEarned.Set(total + amount)
 
   let tryPurchase
     (upgradeId: UpgradeId, model: EconomyModel)
@@ -55,7 +56,7 @@ module Economy =
           let nextLevel =
             LanguagePrimitives.Int32WithMeasure<Level>(int currentLevel + 1)
 
-          model.Tokens.UpdateTo(available - cost) |> ignore
+          model.Tokens.Set(available - cost)
           model.UpgradeLevels |> CMap.addOrUpdate upgradeId nextLevel
 
           match def.Effect with

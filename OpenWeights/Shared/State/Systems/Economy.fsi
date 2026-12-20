@@ -4,11 +4,11 @@ open Mibo.Adaptive
 open OpenWeights.State
 
 type EconomyModel =
-  new: unit -> EconomyModel
-  member Tokens: cval<float<Tokens>> with get, set
-  member TotalTokensEarned: cval<float<Tokens>> with get, set
-  member UpgradeLevels: cmap<UpgradeId, int<Level>> with get, set
-  member UnlockedLanguages: cmap<LanguageId, bool> with get, set
+  new: ?startingTokens: float<Tokens> -> EconomyModel
+  member Tokens: cval<float<Tokens>>
+  member TotalTokensEarned: cval<float<Tokens>>
+  member UpgradeLevels: cmap<UpgradeId, int<Level>>
+  member UnlockedLanguages: cmap<LanguageId, bool>
 
 module Economy =
 

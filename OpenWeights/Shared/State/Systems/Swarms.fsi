@@ -20,19 +20,21 @@ type SwarmHitArgs = {
 }
 
 type SwarmsModel =
-  new: unit -> SwarmsModel
-  member StageIndex: cval<int<StageIdx>> with get, set
-  member KillsInStage: cval<int> with get, set
-  member TotalKills: cval<int> with get, set
-  member BossSpawned: cval<bool> with get, set
-  member StageCleared: cval<bool> with get, set
-  member EnemiesSnapshot: cval<EnemyView[]> with get, set
-  member ShardsSnapshot: cval<TokenShardView[]> with get, set
-  member CurrentBossHp: cval<float<Damage>> with get, set
-  member CurrentBossMaxHp: cval<float<Damage>> with get, set
-  member CurrentBossAlive: cval<bool> with get, set
-  member ContactDrainRate: cval<float<Stamina / Seconds>> with get, set
-  member AttackPulse: cval<float32> with get, set
+  new:
+    ?stageIndex: int<StageIdx> * ?initialBossMaxHp: float<Damage> -> SwarmsModel
+
+  member StageIndex: cval<int<StageIdx>>
+  member KillsInStage: cval<int>
+  member TotalKills: cval<int>
+  member BossSpawned: cval<bool>
+  member StageCleared: cval<bool>
+  member EnemiesSnapshot: cval<EnemyView[]>
+  member ShardsSnapshot: cval<TokenShardView[]>
+  member CurrentBossHp: cval<float<Damage>>
+  member CurrentBossMaxHp: cval<float<Damage>>
+  member CurrentBossAlive: cval<bool>
+  member ContactDrainRate: cval<float<Stamina / Seconds>>
+  member AttackPulse: cval<float32>
 
 module Swarms =
 
@@ -73,6 +75,8 @@ module Swarms =
   val enemyPosAt: index: int * model: SwarmsModel -> Vector2
 
   val enemyRadiusAt: index: int * model: SwarmsModel -> float32
+
+  val query: model: SwarmsModel -> SwarmQuery
 
   val tryFindNearestEnemy:
     origin: Vector2 * maxRange: float32 * model: SwarmsModel -> int voption

@@ -23,8 +23,8 @@ type ManualVolleyArgs = {
 
 type ProjectilesModel =
   new: unit -> ProjectilesModel
-  member ProjectilesSnapshot: cval<ProjectileView[]> with get, set
-  member BeamsSnapshot: cval<BeamArcView[]> with get, set
+  member ProjectilesSnapshot: cval<ProjectileView[]>
+  member BeamsSnapshot: cval<BeamArcView[]>
 
 module Projectiles =
 
@@ -39,9 +39,8 @@ module Projectiles =
   val clear: model: ProjectilesModel -> unit
 
   val fireManualVolley:
-    args: ManualVolleyArgs * swarms: SwarmsModel * model: ProjectilesModel ->
-      unit
+    args: ManualVolleyArgs * query: SwarmQuery * model: ProjectilesModel -> unit
 
   val tick:
-    args: ProjectileTickArgs * swarms: SwarmsModel * model: ProjectilesModel ->
-      SwarmEvent list
+    args: ProjectileTickArgs * query: SwarmQuery * model: ProjectilesModel ->
+      ProjectileHit list

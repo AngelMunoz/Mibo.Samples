@@ -20,8 +20,8 @@ type SoundCue =
 type AudioBank() =
   let mutable service: IAudio voption = ValueNone
   let lastPlayed = Dictionary<SoundCue, float32>()
-  member val Muted = CVal.create false with get, set
-  member val PlayCount = CVal.create 0 with get, set
+  member val Muted = CVal.create false
+  member val PlayCount = CVal.create 0
 
   member _.Service
     with get () = service

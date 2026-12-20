@@ -12,11 +12,11 @@ type StaminaTickArgs = {
 }
 
 type StaminaModel =
-  new: unit -> StaminaModel
-  member Current: cval<float<Stamina>> with get, set
-  member DrainPerSec: cval<float<Stamina / Seconds>> with get, set
-  member RebootCount: cval<int> with get, set
-  member RebootFlash: cval<float32> with get, set
+  new: ?maxStamina: float<Stamina> -> StaminaModel
+  member Current: cval<float<Stamina>>
+  member DrainPerSec: cval<float<Stamina / Seconds>>
+  member RebootCount: cval<int>
+  member RebootFlash: cval<float32>
 
 module Stamina =
 

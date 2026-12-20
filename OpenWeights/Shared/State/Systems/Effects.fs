@@ -54,8 +54,8 @@ type EffectsModel() =
   let mutable tCursor = 0
   let mutable rngSeed = 0x51A7u
 
-  member val ParticlesSnapshot = CVal.create<ParticleView[]> [||] with get, set
-  member val TextsSnapshot = CVal.create<FloatingTextView[]> [||] with get, set
+  member val ParticlesSnapshot = CVal.create<ParticleView[]> [||]
+  member val TextsSnapshot = CVal.create<FloatingTextView[]> [||]
   member _.Particles = particles
   member _.Texts = texts
 
