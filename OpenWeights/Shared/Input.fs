@@ -53,10 +53,10 @@ module Input =
     | KeyCode.D8 -> ValueSome 8
     | _ -> ValueNone
 
-  /// Ignores clicks inside the bottom upgrade tray so HUD clicks don't steer
+  /// Ignores clicks inside the bottom tray + tab bar so HUD clicks don't steer
   /// the hero squad downward.
   let isInArena(screenPos: Vector2) : bool =
-    screenPos.Y > 64f && screenPos.Y < 594f
+    screenPos.Y > 64f && screenPos.Y < UpgradeTray.TabY - 4f
 
   let subscriptions
     (cell: StateCell)
@@ -98,14 +98,23 @@ module Input =
               | KeyCode.F9 ->
                 posting.Post(fun () ->
                   Application.loadGame cell.Value |> ignore)
+              | KeyCode.F1 ->
+                posting.Post(fun () ->
+                  Application.setTrayTab(GlobalTab, cell.Value))
+              | KeyCode.F2 ->
+                posting.Post(fun () ->
+                  Application.setTrayTab(SquadTab, cell.Value))
+              | KeyCode.F3 ->
+                posting.Post(fun () ->
+                  Application.setTrayTab(AutoTab, cell.Value))
               | KeyCode.M ->
                 posting.Post(fun () -> Application.toggleMute cell.Value)
               | other ->
                 hotkeyFromKey other
-                |> ValueOption.bind Catalog.tryUpgradeByHotkey
-                |> ValueOption.iter(fun upgradeId ->
+                |> ValueOption.iter(fun hk ->
                   posting.Post(fun () ->
-                    Application.buyUpgrade(upgradeId, cell.Value) |> ignore))
+                    Application.buyHotkeyOnActiveTab(hk, cell.Value)
+                    |> ignore))
 
           if dirChanged then
             let dir = moveState.Direction()

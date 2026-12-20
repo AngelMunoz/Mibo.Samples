@@ -25,6 +25,7 @@ type State = {
   Effects: EffectsModel
   Prestige: PrestigeModel
   Audio: AudioBank
+  Automation: AutomationModel
   Movement: PartyMovementModel
   Projections: Projections
   Arena: cval<ArenaLayout>
@@ -52,6 +53,7 @@ module State =
       let effects = Effects.init()
       let prestige = Prestige.init()
       let audio = AudioBank.init()
+      let automation = Automation.init()
       let movement = PartyMovement.init layout
       let projections = Projections(economy, swarms, stamina, prestige)
 
@@ -64,12 +66,13 @@ module State =
         Effects = effects
         Prestige = prestige
         Audio = audio
+        Automation = automation
         Movement = movement
         Projections = projections
         Arena = CVal.create layout
         Elapsed = CVal.create 0f
         StatusBanner =
           CVal.create
-            "Arrows/Click: Move | TAB: Auto | SPACE: Volley | 1-8: Buy | F5/F9: Save/Load | M: Mute"
+            "Move: Arrows/Click | F1-F3: Tabs | 1-8: Buy | SPACE: Volley | F5/F9: Save/Load | M: Mute"
         SavePath = cfg.SavePath
       })

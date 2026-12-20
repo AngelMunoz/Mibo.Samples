@@ -42,28 +42,39 @@ module Economy =
     match Catalog.tryFindUpgrade upgradeId with
     | ValueNone -> Error(UnknownUpgrade upgradeId)
     | ValueSome def ->
-      let currentLevel = levelOf(upgradeId, model)
+      let heroLocked =
+        match def.Scope with
+        | GlobalUpgrade -> ValueNone
+        | LanguageUpgrade owner ->
+          match CMap.tryGetValue owner model.UnlockedLanguages with
+          | ValueSome true -> ValueNone
+          | _ -> ValueSome owner
 
-      if currentLevel >= def.MaxLevel then
-        Error(MaxLevelReached upgradeId)
-      else
-        let cost = costFor(def, currentLevel)
-        let available = AVal.getValue model.Tokens
+      match heroLocked with
+      | ValueSome reqHero -> Error(HeroLocked reqHero)
+      | ValueNone ->
+        let currentLevel = levelOf(upgradeId, model)
 
-        if available < cost then
-          Error(InsufficientTokens(cost, available))
+        if currentLevel >= def.MaxLevel then
+          Error(MaxLevelReached upgradeId)
         else
-          let nextLevel =
-            LanguagePrimitives.Int32WithMeasure<Level>(int currentLevel + 1)
+          let cost = costFor(def, currentLevel)
+          let available = AVal.getValue model.Tokens
 
-          model.Tokens.Set(available - cost)
-          model.UpgradeLevels |> CMap.addOrUpdate upgradeId nextLevel
+          if available < cost then
+            Error(InsufficientTokens(cost, available))
+          else
+            let nextLevel =
+              LanguagePrimitives.Int32WithMeasure<Level>(int currentLevel + 1)
 
-          match def.Effect with
-          | RecruitHero(hero, _) ->
-            model.UnlockedLanguages |> CMap.addOrUpdate hero true
-            Ok [ UpgradePurchased(upgradeId, nextLevel); HeroRecruited hero ]
-          | _ -> Ok [ UpgradePurchased(upgradeId, nextLevel) ]
+            model.Tokens.Set(available - cost)
+            model.UpgradeLevels |> CMap.addOrUpdate upgradeId nextLevel
+
+            match def.Effect with
+            | RecruitHero(hero, _) ->
+              model.UnlockedLanguages |> CMap.addOrUpdate hero true
+              Ok [ UpgradePurchased(upgradeId, nextLevel); HeroRecruited hero ]
+            | _ -> Ok [ UpgradePurchased(upgradeId, nextLevel) ]
 
   let resetForPrestige(model: EconomyModel) : unit =
     model.Tokens.Set 0.0<Tokens>

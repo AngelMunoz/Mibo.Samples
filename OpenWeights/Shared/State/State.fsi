@@ -22,6 +22,7 @@ type State = {
   Effects: EffectsModel
   Prestige: PrestigeModel
   Audio: AudioBank
+  Automation: AutomationModel
   Movement: PartyMovementModel
   Projections: Projections
   Arena: cval<ArenaLayout>
