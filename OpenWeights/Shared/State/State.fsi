@@ -14,7 +14,9 @@ module WorldConfig =
 
 type State = {
   Economy: EconomyModel
-  Combat: CombatModel
+  Swarms: SwarmsModel
+  Projectiles: ProjectilesModel
+  Stamina: StaminaModel
   Movement: PartyMovementModel
   Projections: Projections
   Arena: cval<ArenaLayout>

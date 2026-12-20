@@ -10,6 +10,8 @@ type MovementTickArgs = {
   Dt: float32
   Elapsed: float32
   ArenaSize: Vector2
+  NearestThreat: Vector2 voption
+  NearestShard: Vector2 voption
 }
 
 type PartyMovementModel() =
@@ -34,7 +36,7 @@ module PartyMovement =
   let AutoMoveDelay = 2.5f
 
   [<Literal>]
-  let ArenaMargin = 1.1f
+  let ArenaMargin = 1.65f
 
   [<Literal>]
   let ArrivalRadius = 0.14f
@@ -95,16 +97,46 @@ module PartyMovement =
     model.Mode.UpdateTo next |> ignore
     next
 
-  let computeAutoWaypoint(elapsed: float32, arenaSize: Vector2) : Vector2 =
-    let center = arenaSize * 0.5f
-    let rx = max 1.5f (arenaSize.X * 0.24f)
-    let ry = max 1.5f (arenaSize.Y * 0.22f)
-    let t = elapsed * 0.55f
+  let computeAutoWaypoint
+    (args: MovementTickArgs, currentPos: Vector2)
+    : Vector2 =
+    let center = args.ArenaSize * 0.5f
+    let rx = max 1.5f (args.ArenaSize.X * 0.25f)
+    let ry = max 1.5f (args.ArenaSize.Y * 0.23f)
+    let t = args.Elapsed * 0.62f
 
-    Vector2(
-      center.X + MathF.Sin t * rx,
-      center.Y + MathF.Sin(t * 2f) * ry * 0.65f
-    )
+    let orbit =
+      Vector2(
+        center.X + MathF.Sin t * rx,
+        center.Y + MathF.Sin(t * 2f) * ry * 0.68f
+      )
+
+    let kiteBias =
+      match args.NearestThreat with
+      | ValueSome threat ->
+        let away = currentPos - threat
+        let dist = away.Length()
+
+        if dist > 0.001f && dist < 3.6f then
+          Vector2.Normalize away * ((3.6f - dist) * 0.85f)
+        else
+          Vector2.Zero
+      | ValueNone -> Vector2.Zero
+
+    let shardBias =
+      match args.NearestShard with
+      | ValueSome shard ->
+        let toShard = shard - currentPos
+        let dist = toShard.Length()
+
+        if dist > 0.05f && dist < 4.5f then
+          Vector2.Normalize toShard * 1.1f
+        else
+          Vector2.Zero
+      | ValueNone -> Vector2.Zero
+
+    let blended = orbit + kiteBias + shardBias
+    IsoMath.clampToArena(blended, args.ArenaSize, ArenaMargin)
 
   [<Struct>]
   type StepResult = {
@@ -189,7 +221,7 @@ module PartyMovement =
 
           match mode with
           | AutoPilot ->
-            let waypoint = computeAutoWaypoint(args.Elapsed, args.ArenaSize)
+            let waypoint = computeAutoWaypoint(args, pos)
             let step = stepToward(pos, waypoint, AutoSpeed * dt)
 
             {

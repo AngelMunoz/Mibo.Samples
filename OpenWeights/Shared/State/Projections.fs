@@ -13,7 +13,8 @@ type UpgradeCardSnapshot = {
 }
 
 [<Sealed>]
-type Projections(economy: EconomyModel, combat: CombatModel) =
+type Projections
+  (economy: EconomyModel, swarms: SwarmsModel, stamina: StaminaModel) =
 
   let levelsVal: aval<FrozenDictionary<UpgradeId, int<Level>>> =
     AMap.toAVal economy.UpgradeLevels
@@ -35,8 +36,22 @@ type Projections(economy: EconomyModel, combat: CombatModel) =
         | true, true -> true
         | _ -> false))
 
+  let maxStaminaVal: aval<float<Stamina>> =
+    levelsVal
+    |> AVal.map(fun levels ->
+      let bonus =
+        Catalog.upgrades
+        |> Array.sumBy(fun def ->
+          let lvl = levelIn(def.Id, levels)
+
+          match def.Effect with
+          | StaminaEfficiency(_, maxBonus) -> maxBonus * float(int lvl)
+          | _ -> 0.0<Stamina>)
+
+      Stamina.BaseMaxStamina * 1.0<Stamina> + bonus)
+
   member val CurrentStage: aval<StageDef> =
-    combat.StageIndex |> AVal.map Catalog.stageAt
+    swarms.StageIndex |> AVal.map Catalog.stageAt
 
   member val ActiveHeroes: aval<LanguageDef[]> = activeHeroesVal
 
@@ -52,7 +67,7 @@ type Projections(economy: EconomyModel, combat: CombatModel) =
           | ClickPowerAdd dmg -> dmg * float(int lvl)
           | _ -> 0.0<Damage>)
 
-      5.0<Damage> + bonus)
+      8.0<Damage> + bonus)
 
   member val TotalDps: aval<float<Damage / Seconds>> =
     AVal.map2
@@ -86,22 +101,52 @@ type Projections(economy: EconomyModel, combat: CombatModel) =
       activeHeroesVal
       levelsVal
 
-  member val EnemyHpRatio: aval<float32> =
+  member val MaxStamina: aval<float<Stamina>> = maxStaminaVal
+
+  member val StaminaDrainMultiplier: aval<float> =
+    levelsVal
+    |> AVal.map(fun levels ->
+      Catalog.upgrades
+      |> Array.fold
+        (fun acc def ->
+          let lvl = levelIn(def.Id, levels)
+
+          match def.Effect with
+          | StaminaEfficiency(reduction, _) when int lvl > 0 ->
+            acc * ((1.0 - reduction) ** float(int lvl))
+          | GlobalDpsMultiplier _ when int lvl > 0 ->
+            // NativeAOT trims runtime overhead slightly per tier
+            acc * (0.94 ** float(int lvl))
+          | _ -> acc)
+        1.0
+      |> max 0.15)
+
+  member val StaminaRatio: aval<float32> =
+    AVal.map2
+      (fun (cur: float<Stamina>) (maxS: float<Stamina>) ->
+        if maxS <= 0.0<Stamina> then
+          0f
+        else
+          float32(max 0.0 (min 1.0 (float cur / float maxS))))
+      stamina.Current
+      maxStaminaVal
+
+  member val BossHpRatio: aval<float32> =
     AVal.map2
       (fun (hp: float<Damage>) (maxHp: float<Damage>) ->
         if maxHp <= 0.0<Damage> then
           0f
         else
-          float32(max 0.0 (float hp / float maxHp)))
-      combat.EnemyHp
-      combat.EnemyMaxHp
+          float32(max 0.0 (min 1.0 (float hp / float maxHp))))
+      swarms.CurrentBossHp
+      swarms.CurrentBossMaxHp
 
   member val CanBreakthrough: aval<bool> =
     AVal.map2
-      (fun broken stageIdx ->
-        broken && (Catalog.nextStageIndex stageIdx).IsSome)
-      combat.BarrierBroken
-      combat.StageIndex
+      (fun cleared stageIdx ->
+        cleared && (Catalog.nextStageIndex stageIdx).IsSome)
+      swarms.StageCleared
+      swarms.StageIndex
 
   member val UpgradeCards: aval<UpgradeCardSnapshot[]> =
     AVal.map2

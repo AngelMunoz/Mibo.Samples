@@ -16,7 +16,9 @@ module WorldConfig =
 
 type State = {
   Economy: EconomyModel
-  Combat: CombatModel
+  Swarms: SwarmsModel
+  Projectiles: ProjectilesModel
+  Stamina: StaminaModel
   Movement: PartyMovementModel
   Projections: Projections
   Arena: cval<ArenaLayout>
@@ -36,18 +38,22 @@ module State =
     StageLayout.loadStage stage
     |> Result.map(fun layout ->
       let economy = Economy.init cfg.StartingTokens
-      let combat = Combat.init stage
+      let swarms = Swarms.init stage
+      let projectiles = Projectiles.init()
+      let stamina = Stamina.init()
       let movement = PartyMovement.init layout
-      let projections = Projections(economy, combat)
+      let projections = Projections(economy, swarms, stamina)
 
       {
         Economy = economy
-        Combat = combat
+        Swarms = swarms
+        Projectiles = projectiles
+        Stamina = stamina
         Movement = movement
         Projections = projections
         Arena = CVal.create layout
         Elapsed = CVal.create 0f
         StatusBanner =
           CVal.create
-            "Arrows/WASD/Click: Move (2.5s idle -> Auto) | TAB: Auto | SPACE: Strike | 1-8: Upgrades | ENTER: Next"
+            "Arrows/WASD/Click: Move (2.5s -> Auto) | TAB: Auto | SPACE: Volley | 1-8: Upgrades | ENTER: Next"
       })
