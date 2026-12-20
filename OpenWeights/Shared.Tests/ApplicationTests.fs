@@ -920,4 +920,27 @@ let tests =
           (float frame.TransitionAlpha)
           0.0
           "fade-in settles back to 0")
+
+    testCase
+      "AudioBank.trackKeyFor switches between Misantropic, ClosedAI, and Boss tracks"
+      (fun () ->
+        Expect.equal
+          (AudioBank.trackKeyFor(Misantropic, false))
+          AudioBank.MisantropicMusicKey
+          "Misantropic stage track"
+
+        Expect.equal
+          (AudioBank.trackKeyFor(ClosedAI, false))
+          AudioBank.ClosedAiMusicKey
+          "ClosedAI stage track"
+
+        Expect.equal
+          (AudioBank.trackKeyFor(Misantropic, true))
+          AudioBank.BossMusicKey
+          "Boss track overrides Misantropic"
+
+        Expect.equal
+          (AudioBank.trackKeyFor(ClosedAI, true))
+          AudioBank.BossMusicKey
+          "Boss track overrides ClosedAI")
   ]

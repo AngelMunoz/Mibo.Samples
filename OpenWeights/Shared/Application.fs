@@ -703,8 +703,9 @@ module Application =
     | ValueSome audio -> AudioBank.attach(audio, state.Audio)
     | ValueNone -> ()
 
-    ctx.Audio.setMusicVolume 0.80f
-    ctx.Audio.playMusic AudioBank.AmbientMusicKey
+    ctx.Audio.setMusicVolume 0.72f
+    state.Audio.CurrentTrack <- AudioBank.MisantropicMusicKey
+    ctx.Audio.playMusic AudioBank.MisantropicMusicKey
 
     AdaptiveInit.ofFrameBuilder(Frame.force getState)
 
@@ -882,6 +883,16 @@ module Application =
           state.Stamina
         ))
     |> ignore
+
+    let bossActive =
+      AVal.getValue state.Swarms.CurrentBossAlive
+      || int stage.Index >= Prestige.FinalStageIndex
+
+    let desiredTrack = AudioBank.trackKeyFor(stage.Company, bossActive)
+
+    if state.Audio.CurrentTrack <> desiredTrack then
+      state.Audio.CurrentTrack <- desiredTrack
+      ctx.Audio.playMusic desiredTrack
 
     if
       not(List.isEmpty swarmEvents)

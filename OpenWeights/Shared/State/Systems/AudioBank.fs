@@ -21,6 +21,7 @@ type SoundCue =
 [<Sealed>]
 type AudioBank() =
   let mutable service: IAudio voption = ValueNone
+  let mutable currentTrack = ""
   let lastPlayed = Dictionary<SoundCue, float32>()
   let lastKeyPlayed = Dictionary<string, float32>()
   member val Muted = CVal.create false
@@ -30,6 +31,10 @@ type AudioBank() =
     with get () = service
     and set v = service <- v
 
+  member _.CurrentTrack
+    with get () = currentTrack
+    and set v = currentTrack <- v
+
   member _.LastPlayed = lastPlayed
   member _.LastKeyPlayed = lastKeyPlayed
 
@@ -37,6 +42,23 @@ module AudioBank =
 
   [<Literal>]
   let AmbientMusicKey = "ow_ambient"
+
+  [<Literal>]
+  let MisantropicMusicKey = "ow_music_misantropic"
+
+  [<Literal>]
+  let ClosedAiMusicKey = "ow_music_closedai"
+
+  [<Literal>]
+  let BossMusicKey = "ow_music_boss"
+
+  let trackKeyFor(company: CompanyId, bossActive: bool) : string =
+    if bossActive then
+      BossMusicKey
+    else
+      match company with
+      | Misantropic -> MisantropicMusicKey
+      | ClosedAI -> ClosedAiMusicKey
 
   let keyFor(cue: SoundCue) : string =
     match cue with
@@ -65,6 +87,14 @@ module AudioBank =
     | PrestigeRsiCue -> 0.35f
 
   let init() : AudioBank = AudioBank()
+
+  let setTrack(trackKey: string, bank: AudioBank) : unit =
+    if bank.CurrentTrack <> trackKey then
+      bank.CurrentTrack <- trackKey
+
+      match bank.Service with
+      | ValueSome audio -> audio.PlayMusic trackKey
+      | ValueNone -> ()
 
   let attach(audio: IAudio, bank: AudioBank) : unit =
     bank.Service <- ValueSome audio

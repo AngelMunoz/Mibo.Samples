@@ -67,6 +67,18 @@ let main _ =
         "ow_ambient",
         Pipeline "openweights/audio/ow_ambient"
       )
+      AdaptiveMonoGameProgram.Music(
+        "ow_music_misantropic",
+        Pipeline "openweights/audio/ow_music_misantropic"
+      )
+      AdaptiveMonoGameProgram.Music(
+        "ow_music_closedai",
+        Pipeline "openweights/audio/ow_music_closedai"
+      )
+      AdaptiveMonoGameProgram.Music(
+        "ow_music_boss",
+        Pipeline "openweights/audio/ow_music_boss"
+      )
     ]
 
     let program =

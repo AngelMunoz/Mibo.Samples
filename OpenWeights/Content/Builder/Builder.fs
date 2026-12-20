@@ -54,6 +54,12 @@ let sfxAssets: string[] = [|
   "openweights/audio/ow_prestige"
 |]
 
+let musicAssets: string[] = [|
+  "openweights/audio/ow_music_misantropic"
+  "openweights/audio/ow_music_closedai"
+  "openweights/audio/ow_music_boss"
+|]
+
 type Builder() =
   inherit ContentBuilder()
 
@@ -89,5 +95,13 @@ type Builder() =
       WavImporter(),
       songProcessor()
     )
+
+    for musicPath in musicAssets do
+      content.Include(
+        $"{musicPath}.wav",
+        musicPath,
+        WavImporter(),
+        songProcessor()
+      )
 
     content :> IContentCollection

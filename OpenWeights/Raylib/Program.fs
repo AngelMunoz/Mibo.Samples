@@ -80,6 +80,18 @@ let main _ =
         "ow_ambient",
         "openweights/audio/ow_ambient.wav"
       )
+      AdaptiveRaylibProgram.Music(
+        "ow_music_misantropic",
+        "openweights/audio/ow_music_misantropic.wav"
+      )
+      AdaptiveRaylibProgram.Music(
+        "ow_music_closedai",
+        "openweights/audio/ow_music_closedai.wav"
+      )
+      AdaptiveRaylibProgram.Music(
+        "ow_music_boss",
+        "openweights/audio/ow_music_boss.wav"
+      )
     ]
 
     let program =
