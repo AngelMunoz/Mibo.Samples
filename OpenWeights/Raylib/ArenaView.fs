@@ -100,6 +100,8 @@ module ArenaView =
     HeightPx: float32
     FrameIndex: int
     FrameCount: int
+    RowIndex: int
+    RowCount: int
     FlipX: bool
     Tint: Mibo.Color
     Layer: int<RenderLayer>
@@ -124,11 +126,25 @@ module ArenaView =
 
   let heroAnimTexturePath(lang: LanguageId) : string =
     match lang with
-    | FSharp -> "openweights/characters/fsharp_anim.png"
-    | CSharp -> "openweights/characters/csharp_anim.png"
-    | GSharp -> "openweights/characters/gsharp_anim.png"
-    | Mew -> "openweights/characters/mew_anim.png"
-    | Oly -> "openweights/characters/oly_anim.png"
+    | FSharp -> "openweights/characters/fsharp_8dir.png"
+    | CSharp -> "openweights/characters/csharp_8dir.png"
+    | GSharp -> "openweights/characters/gsharp_8dir.png"
+    | Mew -> "openweights/characters/mew_8dir.png"
+    | Oly -> "openweights/characters/oly_8dir.png"
+
+  let octantRowAndFlip(aimDir: Vector2) : struct (int * bool) =
+    let angle = MathF.Atan2(aimDir.Y, aimDir.X)
+    let sector = (int(MathF.Round(angle / (MathF.PI / 4f))) + 8) % 8
+
+    match sector with
+    | 0 -> struct (2, false)
+    | 1 -> struct (1, false)
+    | 2 -> struct (0, false)
+    | 3 -> struct (1, true)
+    | 4 -> struct (2, true)
+    | 5 -> struct (3, true)
+    | 6 -> struct (4, false)
+    | _ -> struct (3, false)
 
   let skyboxTexturePath(company: CompanyId) : string =
     match company with
@@ -162,10 +178,13 @@ module ArenaView =
     : unit =
     let tex = args.Texture
     let frameCount = max 1 args.FrameCount
+    let rowCount = max 1 args.RowCount
     let frameW = float32 tex.Width / float32 frameCount
+    let frameH = float32 tex.Height / float32 rowCount
     let srcX = float32 args.FrameIndex * frameW
+    let srcY = float32 args.RowIndex * frameH
     let srcW = if args.FlipX then -frameW else frameW
-    let src = Rectangle(srcX, 0f, srcW, float32 tex.Height)
+    let src = Rectangle(srcX, srcY, srcW, frameH)
 
     let dest =
       Rectangle(
@@ -901,13 +920,7 @@ module ArenaView =
         frame.AttackPulse
 
     let lungeVec = aimDir * (attackPulse * 8f)
-
-    let flipX =
-      if abs aimDir.X > 0.05f then
-        aimDir.X < 0f
-      else
-        frame.PartyFacing < 0f
-
+    let struct (dirRow, flipX) = octantRowAndFlip aimDir
     let lowStamina = frame.StaminaRatio < 0.3f
 
     let offset = formationOffsets[idx % formationOffsets.Length]
@@ -998,6 +1011,8 @@ module ArenaView =
         HeightPx = drawH
         FrameIndex = frameIdx
         FrameCount = 4
+        RowIndex = dirRow
+        RowCount = 5
         FlipX = flipX
         Tint = tint
         Layer = layer
@@ -1094,6 +1109,8 @@ module ArenaView =
         HeightPx = drawH
         FrameIndex = 0
         FrameCount = 1
+        RowIndex = 0
+        RowCount = 1
         FlipX = e.Facing > 0f
         Tint = tint
         Layer = layer

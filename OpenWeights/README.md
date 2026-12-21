@@ -57,7 +57,7 @@ Stages are interleaved by model tier between **Misantropic** and **ClosedAI** (`
 ## Audio & Visual Assets
 
 All assets live in `assets/openweights/` (shared by Raylib and MonoGame; no duplicates):
-- **Sprites:** 5 hero sprites (with multi-frame animation sheets where available), 4 swarm sprites, 7 boss sprites.
+- **Sprites:** 5 hero 8-directional atlases (`*_8dir.png`, `1024×1280`, 5 rows `S`/`SE`/`E`/`NE`/`N` mirrored for `SW`/`W`/`NW` × 4 frames: idle, walk A, walk B, attack recoil; driven by per-hero aim facing and muzzle offsets), 4 swarm sprites, 7 boss sprites.
 - **Skyboxes:** Illustrated ambient backdrops for **Misantropic** and **ClosedAI**, layered with per-stage horizon glow, parallax monoliths, and tier-scaled upward-drifting embers (`22` on Stage 1 up to `96` on Stage 7).
 - **Audio (ElevenLabs, mastered with `ffmpeg`):**
   - 10 normalized 44.1 kHz mono WAV SFX (`ow_shoot`, `ow_kill`, `ow_shard`, `ow_upgrade`, `ow_skill`, `ow_hazard`, `ow_boss`, `ow_reboot`, `ow_clear`, `ow_prestige`).
