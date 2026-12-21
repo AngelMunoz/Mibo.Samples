@@ -783,6 +783,7 @@ module Application =
           {
             Dt = dt32
             PartyPos = updatedPartyPos
+            MoveScreenDir = AVal.getValue state.Movement.MoveScreenDir
             ActiveHeroes = activeHeroes
             ClickPower = clickPower
             TotalDps = totalDps

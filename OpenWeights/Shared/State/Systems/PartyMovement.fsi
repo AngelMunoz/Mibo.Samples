@@ -26,6 +26,7 @@ type PartyMovementModel =
   member Position: cval<Vector2>
   member CameraPos: cval<Vector2>
   member Facing: cval<float32>
+  member MoveScreenDir: cval<Vector2>
   member MoveTarget: cval<Vector2 voption>
   member HeldScreenDir: cval<Vector2>
   member IdleTimer: cval<float32>

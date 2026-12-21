@@ -880,19 +880,34 @@ module ArenaView =
           buffer
         )
 
-  let formationOffsets: Vector2[] = [|
-    Vector2(0f, 0f)
-    Vector2(-0.9f, 0.4f)
-    Vector2(0.4f, -0.9f)
-    Vector2(-1.45f, -0.35f)
-    Vector2(-0.35f, -1.45f)
-  |]
+  let formationOffsets: Vector2[] = Projectiles.formationOffsets
 
   let drawHero(args: HeroDrawArgs, buffer: RenderBuffer2D) : unit =
     let frame = args.Frame
     let hero = args.Hero
     let idx = args.Index
-    let lunge = frame.AttackPulse * 8f * frame.PartyFacing
+    let slot = Projectiles.slotOf hero.Id
+
+    let aimDir =
+      if slot >= 0 && slot < frame.HeroFacings.Length then
+        frame.HeroFacings[slot]
+      else
+        Vector2(frame.PartyFacing, 0f)
+
+    let attackPulse =
+      if slot >= 0 && slot < frame.HeroAttackPulses.Length then
+        frame.HeroAttackPulses[slot]
+      else
+        frame.AttackPulse
+
+    let lungeVec = aimDir * (attackPulse * 8f)
+
+    let flipX =
+      if abs aimDir.X > 0.05f then
+        aimDir.X < 0f
+      else
+        frame.PartyFacing < 0f
+
     let lowStamina = frame.StaminaRatio < 0.3f
 
     let offset = formationOffsets[idx % formationOffsets.Length]
@@ -919,14 +934,14 @@ module ArenaView =
     let stretch =
       1.0f
       + (if frame.IsMoving then bobSin * 0.028f else 0f)
-      + (frame.AttackPulse * 0.045f)
+      + (attackPulse * 0.045f)
 
     let squash = 1.0f / stretch
     let drawW = 88f * squash
     let drawH = 88f * stretch
 
     let frameIdx =
-      if frame.AttackPulse > 0.35f then
+      if attackPulse > 0.35f then
         3
       elif frame.IsMoving then
         let step =
@@ -953,20 +968,22 @@ module ArenaView =
     |> ignore
 
     let tex = args.Assets.Texture(heroAnimTexturePath hero.Id)
-    let feet = Vector2(ground.X + lunge, ground.Y - bob + 5f)
 
-    if frame.AttackPulse > 0.2f then
+    let feet =
+      Vector2(ground.X + lungeVec.X, ground.Y - bob + 5f + lungeVec.Y * 0.45f)
+
+    if attackPulse > 0.2f then
       let aura = langColor hero.Id
 
       drawDiamondOutline(
         {
           Center = ground
-          Scale = 0.55f + (1f - frame.AttackPulse) * 0.65f
+          Scale = 0.55f + (1f - attackPulse) * 0.65f
           Color = {
             R = aura.R
             G = aura.G
             B = aura.B
-            A = byte(frame.AttackPulse * 180f)
+            A = byte(attackPulse * 180f)
           }
           Layer = Layers.GroundMarker
         },
@@ -981,7 +998,7 @@ module ArenaView =
         HeightPx = drawH
         FrameIndex = frameIdx
         FrameCount = 4
-        FlipX = frame.PartyFacing < 0f
+        FlipX = flipX
         Tint = tint
         Layer = layer
       },

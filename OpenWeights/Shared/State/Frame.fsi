@@ -22,6 +22,8 @@ module Frame =
     WalkPhase: float32
     IsMoving: bool
     AttackPulse: float32
+    HeroFacings: Vector2[]
+    HeroAttackPulses: float32[]
     Stamina: float<Stamina>
     MaxStamina: float<Stamina>
     StaminaRatio: float32

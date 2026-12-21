@@ -31,6 +31,7 @@ type BeamEntry = {
 type ProjectileTickArgs = {
   Dt: float32
   PartyPos: Vector2
+  MoveScreenDir: Vector2
   ActiveHeroes: LanguageDef[]
   ClickPower: float<Damage>
   TotalDps: float<Damage / Seconds>
@@ -74,10 +75,19 @@ type ProjectilesModel() =
   member val Beams = ResizeArray<BeamEntry>(24) with get
   member val Cooldowns = Array.create 5 0.0f with get
   member val FiredThisTick = ResizeArray<LanguageId>(5) with get
+  member val HeroAimDirs = Array.create 5 (Vector2(1f, 0f)) with get
+  member val HeroAimHolds = Array.create 5 0.0f with get
+  member val HeroAttackPulses = Array.create 5 0.0f with get
 
   member val ProjectilesSnapshot = CVal.create<ProjectileView[]> [||]
 
   member val BeamsSnapshot = CVal.create<BeamArcView[]> [||]
+
+  member val HeroFacingsSnapshot =
+    CVal.create<Vector2[]>(Array.create 5 (Vector2(1f, 0f)))
+
+  member val HeroAttackPulsesSnapshot =
+    CVal.create<float32[]>(Array.create 5 0.0f)
 
 module Projectiles =
 
@@ -86,6 +96,12 @@ module Projectiles =
 
   [<Literal>]
   let MaxProjectiles = 96
+
+  [<Literal>]
+  let MuzzleOffsetWorld = 0.42f
+
+  [<Literal>]
+  let AimHoldSeconds = 0.72f
 
   let formationOffsets: Vector2[] = [|
     Vector2(0f, 0f)
@@ -146,12 +162,16 @@ module Projectiles =
 
     model.ProjectilesSnapshot.Set projArr
     model.BeamsSnapshot.Set beamArr
+    model.HeroFacingsSnapshot.Set(Array.copy model.HeroAimDirs)
+    model.HeroAttackPulsesSnapshot.Set(Array.copy model.HeroAttackPulses)
 
   let clear(model: ProjectilesModel) : unit =
     model.Entries.Clear()
     model.Beams.Clear()
     model.FiredThisTick.Clear()
     Array.fill model.Cooldowns 0 model.Cooldowns.Length 0f
+    Array.fill model.HeroAimHolds 0 model.HeroAimHolds.Length 0f
+    Array.fill model.HeroAttackPulses 0 model.HeroAttackPulses.Length 0f
     publishSnapshots model
 
   let firedHeroes(model: ProjectilesModel) : ResizeArray<LanguageId> =
@@ -180,6 +200,23 @@ module Projectiles =
     let s = MathF.Sin radians
     Vector2(v.X * c - v.Y * s, v.X * s + v.Y * c)
 
+  let recordHeroAim
+    (slot: int, worldDir: Vector2, model: ProjectilesModel)
+    : unit =
+    let screenDir = IsoMath.worldDirToScreenDir worldDir
+
+    if screenDir.LengthSquared() > 0.0001f then
+      model.HeroAimDirs[slot] <- screenDir
+
+    model.HeroAimHolds[slot] <- AimHoldSeconds
+    model.HeroAttackPulses[slot] <- 1f
+
+  let muzzleFrom(origin: Vector2, dir: Vector2) : Vector2 =
+    if dir.LengthSquared() > 0.0001f then
+      origin + Vector2.Normalize dir * MuzzleOffsetWorld
+    else
+      origin
+
   let fireManualVolley
     (args: ManualVolleyArgs, query: SwarmQuery, model: ProjectilesModel)
     : unit =
@@ -188,10 +225,12 @@ module Projectiles =
       | ValueSome target -> target - args.Origin
       | ValueNone -> Vector2(1f, -0.35f)
 
+    recordHeroAim(slotOf FSharp, dir, model)
+
     spawn(
       {
         Lang = FSharp
-        Origin = args.Origin
+        Origin = muzzleFrom(args.Origin, dir)
         Dir = dir
         Speed = 10.5f
         Damage = args.ClickPower
@@ -208,7 +247,12 @@ module Projectiles =
     | ValueNone -> None
     | ValueSome firstIdx ->
       let hits = ResizeArray<ProjectileHit>()
-      let mutable curOrigin = args.Origin
+      let firstTargetPos = query.EnemyPosAt firstIdx
+      recordHeroAim(slotOf GSharp, firstTargetPos - args.Origin, model)
+
+      let mutable curOrigin =
+        muzzleFrom(args.Origin, firstTargetPos - args.Origin)
+
       let mutable curIdx = firstIdx
       let mutable jumpsLeft = 3
 
@@ -270,13 +314,14 @@ module Projectiles =
       | ValueNone -> None
       | ValueSome targetPos ->
         let baseDir = targetPos - args.Origin
+        recordHeroAim(slotOf other, baseDir, model)
 
         match other with
         | FSharp ->
           spawn(
             {
               Lang = FSharp
-              Origin = args.Origin
+              Origin = muzzleFrom(args.Origin, baseDir)
               Dir = baseDir
               Speed = 9.4f
               Damage = volleyDmg
@@ -289,7 +334,7 @@ module Projectiles =
           spawn(
             {
               Lang = CSharp
-              Origin = args.Origin
+              Origin = muzzleFrom(args.Origin, baseDir)
               Dir = baseDir
               Speed = 8.4f
               Damage = volleyDmg * 1.15
@@ -302,11 +347,13 @@ module Projectiles =
           let spread = 0.22f
 
           for angle in [| -spread; 0f; spread |] do
+            let shotDir = rotateVec(baseDir, angle)
+
             spawn(
               {
                 Lang = Mew
-                Origin = args.Origin
-                Dir = rotateVec(baseDir, angle)
+                Origin = muzzleFrom(args.Origin, shotDir)
+                Dir = shotDir
                 Speed = 10.2f
                 Damage = volleyDmg * 0.52
                 Radius = 0.18f
@@ -318,7 +365,7 @@ module Projectiles =
           spawn(
             {
               Lang = Oly
-              Origin = args.Origin
+              Origin = muzzleFrom(args.Origin, baseDir)
               Dir = baseDir
               Speed = 12.0f
               Damage = volleyDmg * 1.45
@@ -338,6 +385,18 @@ module Projectiles =
     let hits = ResizeArray<ProjectileHit>()
     model.FiredThisTick.Clear()
 
+    for s in 0 .. model.HeroAimHolds.Length - 1 do
+      model.HeroAttackPulses[s] <-
+        max 0f (model.HeroAttackPulses[s] - dt * 4.5f)
+
+      model.HeroAimHolds[s] <- max 0f (model.HeroAimHolds[s] - dt)
+
+      if
+        model.HeroAimHolds[s] <= 0f
+        && args.MoveScreenDir.LengthSquared() > 0.0025f
+      then
+        model.HeroAimDirs[s] <- args.MoveScreenDir
+
     args.ActiveHeroes
     |> Array.iteri(fun idx hero ->
       let slot = slotOf hero.Id
@@ -345,7 +404,11 @@ module Projectiles =
 
       if model.Cooldowns[slot] <= 0f then
         let origin =
-          args.PartyPos + formationOffsets[idx % formationOffsets.Length]
+          IsoMath.clampToArena(
+            args.PartyPos + formationOffsets[idx % formationOffsets.Length],
+            args.ArenaSize,
+            0.75f
+          )
 
         match
           fireLanguageAttack(

@@ -55,6 +55,19 @@ module IsoMath =
       let raw = Vector2(screenDir.X + screenDir.Y, screenDir.Y - screenDir.X)
       Vector2.Normalize raw
 
+  /// Converts a world-space direction into normalized 2:1 isometric screen space.
+  let inline worldDirToScreenDir(worldDir: Vector2) : Vector2 =
+    if worldDir.LengthSquared() <= 0.0001f then
+      Vector2.Zero
+    else
+      let raw =
+        Vector2(
+          (worldDir.X - worldDir.Y) * TileHalfWidth,
+          (worldDir.X + worldDir.Y) * TileHalfHeight
+        )
+
+      Vector2.Normalize raw
+
   /// Clamps a world position inside the playable arena floor bounds.
   let inline clampToArena
     (worldPos: Vector2, arenaSize: Vector2, margin: float32)

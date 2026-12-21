@@ -8,6 +8,7 @@ open OpenWeights.State
 type ProjectileTickArgs = {
   Dt: float32
   PartyPos: Vector2
+  MoveScreenDir: Vector2
   ActiveHeroes: LanguageDef[]
   ClickPower: float<Damage>
   TotalDps: float<Damage / Seconds>
@@ -25,6 +26,8 @@ type ProjectilesModel =
   new: unit -> ProjectilesModel
   member ProjectilesSnapshot: cval<ProjectileView[]>
   member BeamsSnapshot: cval<BeamArcView[]>
+  member HeroFacingsSnapshot: cval<Vector2[]>
+  member HeroAttackPulsesSnapshot: cval<float32[]>
 
 module Projectiles =
 
@@ -33,6 +36,10 @@ module Projectiles =
 
   [<Literal>]
   val MaxProjectiles: int = 96
+
+  val formationOffsets: Vector2[]
+
+  val slotOf: lang: LanguageId -> int
 
   val init: unit -> ProjectilesModel
 

@@ -30,6 +30,8 @@ module IsoMath =
 
   val inline screenDirToWorldDir: screenDir: Vector2 -> Vector2
 
+  val inline worldDirToScreenDir: worldDir: Vector2 -> Vector2
+
   val inline clampToArena:
     worldPos: Vector2 * arenaSize: Vector2 * margin: float32 -> Vector2
 

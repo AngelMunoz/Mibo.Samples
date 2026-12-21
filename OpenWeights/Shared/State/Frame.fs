@@ -23,6 +23,8 @@ module Frame =
     WalkPhase: float32
     IsMoving: bool
     AttackPulse: float32
+    HeroFacings: Vector2[]
+    HeroAttackPulses: float32[]
     Stamina: float<Stamina>
     MaxStamina: float<Stamina>
     StaminaRatio: float32
@@ -86,6 +88,9 @@ module Frame =
         WalkPhase = AVal.getValue state.Movement.WalkPhase
         IsMoving = AVal.getValue state.Movement.IsMoving
         AttackPulse = AVal.getValue state.Swarms.AttackPulse
+        HeroFacings = AVal.getValue state.Projectiles.HeroFacingsSnapshot
+        HeroAttackPulses =
+          AVal.getValue state.Projectiles.HeroAttackPulsesSnapshot
         Stamina = AVal.getValue state.Stamina.Current
         MaxStamina = AVal.getValue p.MaxStamina
         StaminaRatio = AVal.getValue p.StaminaRatio

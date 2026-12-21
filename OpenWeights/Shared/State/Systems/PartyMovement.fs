@@ -24,6 +24,7 @@ type PartyMovementModel
   member val Position = CVal.create(defaultArg position Vector2.Zero)
   member val CameraPos = CVal.create(defaultArg cameraPos Vector2.Zero)
   member val Facing = CVal.create 1f
+  member val MoveScreenDir = CVal.create(Vector2(1f, 0f))
   member val MoveTarget = CVal.create<Vector2 voption> ValueNone
   member val HeldScreenDir = CVal.create Vector2.Zero
   member val IdleTimer = CVal.create 0f
@@ -282,6 +283,11 @@ module PartyMovement =
     let isMoving = outcome.Direction.LengthSquared() > 0.0025f
 
     if isMoving then
+      let screenDir = IsoMath.worldDirToScreenDir outcome.Direction
+
+      if screenDir.LengthSquared() > 0.0001f then
+        model.MoveScreenDir.Set screenDir
+
       let rate = if outcome.Mode = AutoPilot then 6.5f else 9.0f
       let phase = AVal.getValue model.WalkPhase + dt * rate
       model.WalkPhase.Set phase
