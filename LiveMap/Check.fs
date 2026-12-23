@@ -161,6 +161,7 @@ let private checkMode<'T when 'T: equality>
       match syntax with
       | Kdl -> DocFlow.buildLayers(surface, source)
       | Xml -> DocFlow.buildLayersXml(surface, source)
+      |> Result.mapError MarkupError.format
 
     read(Document.path directory mode syntax) |> Result.bind parse
 

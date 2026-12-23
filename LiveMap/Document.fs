@@ -131,7 +131,7 @@ let private lift
 /// build uses.
 let private buildDocument
   (surface: Doc.Surface<'T>)
-  (parse: string -> Result<ImmutableArray<Node>, string>)
+  (parse: string -> Result<ImmutableArray<Node>, MarkupError>)
   (grid: int -> int -> CellGrid2D<'T>)
   (wrap: DocFlow.BuiltLayer<'T>[] -> Map)
   (source: string)
@@ -140,6 +140,7 @@ let private buildDocument
     Doc.findMapNode roots
     |> ValueOption.map(fun node ->
       Doc.dimsOf(source, node)
+      |> Result.mapError MarkupError.format
       |> Result.bind(fun dims ->
         // one stamp per layer, one grid per stamp: `main` is layer 0 when
         // the map paints anything of its own, and every stated layer
@@ -170,7 +171,9 @@ let private buildDocument
           let struct (built, marks) = painted[i]
 
           (match Occupancy.scan spanOf built with
-           | Error reason -> failure <- ValueSome $"layer '{name}': {reason}"
+           | Error reason ->
+             failure <-
+               ValueSome $"layer '{name}': {OccupancyError.format reason}"
            | Ok occupancy ->
              layers[i] <- {
                Name = name
@@ -189,8 +192,10 @@ let private buildDocument
     )
 
   parse source
+  |> Result.mapError MarkupError.format
   |> Result.bind(fun roots ->
     Doc.resolve surface source roots
+    |> Result.mapError MarkupError.format
     |> Result.bind(function
       | [| root |] -> paint roots root
       | many -> Error $"the document resolved to {many.Length} roots, not one"))

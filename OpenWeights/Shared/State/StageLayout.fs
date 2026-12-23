@@ -126,7 +126,8 @@ module StageLayout =
     (stageTitle: string, kdlSource: string)
     : Result<ArenaLayout, StageLoadError> =
     DocFlow.buildLayers(surface, kdlSource)
-    |> Result.mapError(fun detail -> MarkupFailed(stageTitle, detail))
+    |> Result.mapError(fun detail ->
+      MarkupFailed(stageTitle, MarkupError.format detail))
     |> Result.bind extractLayers
     |> Result.map(fun pair -> toArenaLayout(stageTitle, pair))
 
