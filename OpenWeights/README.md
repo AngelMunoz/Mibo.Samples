@@ -61,7 +61,7 @@ All assets live in `assets/openweights/` (shared by Raylib and MonoGame; no dupl
 - **Skyboxes:** Illustrated ambient backdrops for **Misantropic** and **ClosedAI**, layered with per-stage horizon glow, parallax monoliths, and tier-scaled upward-drifting embers (`22` on Stage 1 up to `96` on Stage 7).
 - **Audio (ElevenLabs, mastered with `ffmpeg`):**
   - 10 normalized 44.1 kHz mono WAV SFX (`ow_shoot`, `ow_kill`, `ow_shard`, `ow_upgrade`, `ow_skill`, `ow_hazard`, `ow_boss`, `ow_reboot`, `ow_clear`, `ow_prestige`).
-  - Looping ambient bed (`ow_ambient.wav`) plus 3 dynamic soundtrack loops (`ow_music_misantropic.wav`, `ow_music_closedai.wav`, `ow_music_boss.wav`) with the ambient bed layered underneath until multi-channel support lands (tracked in `AngelMunoz/Mibo#152`).
+  - Looping ambient bed (`ow_ambient.wav` on the `"ambience"` loop channel) plus 3 dynamic soundtrack loops (`ow_music_misantropic.wav`, `ow_music_closedai.wav`, `ow_music_boss.wav`) on the primary music channel.
 
 ## Architecture
 

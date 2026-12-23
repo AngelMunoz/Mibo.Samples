@@ -105,7 +105,7 @@ type Builder() =
       "openweights/audio/ow_ambient.wav",
       "openweights/audio/ow_ambient",
       WavImporter(),
-      songProcessor()
+      soundEffectProcessor()
     )
 
     for musicPath in musicAssets do

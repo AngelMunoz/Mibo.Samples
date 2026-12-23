@@ -1,5 +1,6 @@
 namespace OpenWeights.State.Systems
 
+open System.Numerics
 open Mibo.Adaptive
 open Mibo.Audio
 open OpenWeights.State
@@ -41,6 +42,8 @@ module AudioBank =
   val trackKeyFor: company: CompanyId * bossActive: bool -> string
   val init: unit -> AudioBank
   val attach: audio: IAudio * bank: AudioBank -> unit
+  val toSpatial3D: pos: Vector2 -> Vector3
+  val listenerAt: pos: Vector2 -> vel: Vector2 -> AudioListener3D
   val setTrack: trackKey: string * bank: AudioBank -> unit
   val toggleMute: bank: AudioBank -> bool
   val heroShotVoice: lang: LanguageId -> Voice
@@ -50,6 +53,20 @@ module AudioBank =
     key: string *
     cue: SoundCue *
     voice: Voice *
+    cooldown: float32 *
+    elapsedSec: float32 *
+    bank: AudioBank ->
+      unit
+
+  val playAt:
+    cue: SoundCue * worldPos: Vector2 * elapsedSec: float32 * bank: AudioBank ->
+      unit
+
+  val playThrottledAt:
+    key: string *
+    cue: SoundCue *
+    voice: Voice *
+    worldPos: Vector2 *
     cooldown: float32 *
     elapsedSec: float32 *
     bank: AudioBank ->

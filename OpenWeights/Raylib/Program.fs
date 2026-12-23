@@ -88,7 +88,7 @@ let main _ =
         "ow_prestige",
         "openweights/audio/ow_prestige.wav"
       )
-      AdaptiveRaylibProgram.Music(
+      AdaptiveRaylibProgram.Loop(
         "ow_ambient",
         "openweights/audio/ow_ambient.wav"
       )

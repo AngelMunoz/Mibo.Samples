@@ -20,7 +20,7 @@
     <!-- Build the content project once as a dependency, before any client
          starts it. The target below only asks for its output path, so a
          running content builder executable is never overwritten. -->
-    <ProjectReference Include="$(ContentBuilderProject)" ReferenceOutputAssembly="false" PrivateAssets="all" Private="false" />
+    <ProjectReference Include="$(ContentBuilderProject)" ReferenceOutputAssembly="false" PrivateAssets="all" Private="false" GlobalPropertiesToRemove="RuntimeIdentifier;RuntimeIdentifiers;SelfContained" />
   </ItemGroup>
 
   <ItemGroup>
@@ -28,7 +28,7 @@
   </ItemGroup>
 
   <Target Name="GetContentBuilderPath" DependsOnTargets="ResolveProjectReferences" Condition="'$(ContentBuilderProject)' != ''">
-    <MSBuild Projects="$(ContentBuilderProject)" Targets="GetTargetPath" RemoveProperties="TargetFramework;RuntimeIdentifier;RuntimeIdentifiers">
+    <MSBuild Projects="$(ContentBuilderProject)" Targets="GetTargetPath" RemoveProperties="TargetFramework;RuntimeIdentifier;RuntimeIdentifiers;SelfContained">
       <Output TaskParameter="TargetOutputs" ItemName="_ContentBuilderAssembly" />
     </MSBuild>
   </Target>

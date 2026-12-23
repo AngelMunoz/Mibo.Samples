@@ -63,7 +63,7 @@ let main _ =
         "ow_prestige",
         Pipeline "openweights/audio/ow_prestige"
       )
-      AdaptiveMonoGameProgram.Music(
+      AdaptiveMonoGameProgram.Loop(
         "ow_ambient",
         Pipeline "openweights/audio/ow_ambient"
       )

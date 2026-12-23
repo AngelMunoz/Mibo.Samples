@@ -216,8 +216,9 @@ module Application =
         killsDelta <- killsDelta + 1
         Swarms.spawnShard(pos, reward, state.Swarms)
 
-        AudioBank.play(
+        AudioBank.playAt(
           (if isBoss then StageClearedCue else EnemyKilledCue),
+          pos,
           elapsed,
           state.Audio
         )
@@ -323,7 +324,7 @@ module Application =
       match ev with
       | HazardActivated(pos, kind) ->
         let rgb = Debuffs.rgbOf kind
-        AudioBank.play(HazardActivatedCue, elapsed, state.Audio)
+        AudioBank.playAt(HazardActivatedCue, pos, elapsed, state.Audio)
 
         Effects.spawnBurst(
           {
@@ -703,6 +704,8 @@ module Application =
     | ValueSome audio -> AudioBank.attach(audio, state.Audio)
     | ValueNone -> ()
 
+    ctx.Audio.setLoopVolume("ambience", 0.35f)
+    ctx.Audio.playLoop("ambience", AudioBank.AmbientMusicKey)
     ctx.Audio.setMusicVolume 0.72f
     state.Audio.CurrentTrack <- AudioBank.MisantropicMusicKey
     ctx.Audio.playMusic AudioBank.MisantropicMusicKey
@@ -767,6 +770,14 @@ module Application =
 
       let updatedPartyPos = AVal.getValue state.Movement.Position
 
+      let partyVel =
+        if dt32 > 1e-4f then
+          (updatedPartyPos - partyPos) / dt32
+        else
+          Vector2.Zero
+
+      ctx.Audio.setListener3D(AudioBank.listenerAt updatedPartyPos partyVel)
+
       swarmEvents <-
         Swarms.tick(
           {
@@ -808,6 +819,8 @@ module Application =
         )
 
       for h in projHits do
+        let hitPos = Swarms.enemyPosAt(h.EnemyIndex, state.Swarms)
+
         match
           Swarms.applyDamageAt(
             {
@@ -820,7 +833,7 @@ module Application =
         with
         | ValueSome ev -> hitEvents.Add ev
         | ValueNone ->
-          AudioBank.playThrottled(
+          AudioBank.playThrottledAt(
             "enemy_hit",
             EnemyKilledCue,
             {
@@ -828,6 +841,7 @@ module Application =
               Pan = 0f
               Pitch = 0.70f
             },
+            hitPos,
             0.18f,
             elapsedNow,
             state.Audio
