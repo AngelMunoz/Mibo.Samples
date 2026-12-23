@@ -19,7 +19,7 @@ If you already cloned without submodules:
 git submodule update --init --recursive
 ```
 
-The `Mibo/` directory contains the [Mibo](https://github.com/AngelMunoz/Mibo) framework as a git submodule on the `main` branch.
+The `Mibo/` directory contains the [Mibo](https://github.com/AngelMunoz/Mibo) framework as a git submodule pinned to tag `v8.0.0`.
 
 ## Prerequisites
 

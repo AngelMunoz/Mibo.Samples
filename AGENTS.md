@@ -99,7 +99,7 @@ Sub-system commands are lifted via `Cmd.map` (e.g. `Cmd.map PhaseMsg`, `Cmd.map 
 
 ## Working with the Mibo Submodule
 
-`Mibo/` is a git submodule pointing at `main` on `AngelMunoz/Mibo`. To validate a framework feature/fix branch:
+`Mibo/` is a git submodule pinned to tag `v8.0.0` on `AngelMunoz/Mibo`. To validate a framework feature/fix branch:
 
 ```bash
 cd Mibo

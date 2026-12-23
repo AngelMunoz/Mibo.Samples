@@ -1,4 +1,3 @@
 [submodule "Mibo"]
 	path = Mibo
 	url = https://github.com/AngelMunoz/Mibo.git
-	branch = main
