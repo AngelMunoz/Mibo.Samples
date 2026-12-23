@@ -3,6 +3,9 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net11.0</TargetFramework>
+    <!-- Explicit AssemblyName and RootNamespace avoid clashing with native raylib.dll and Raylib_cs.Raylib -->
+    <AssemblyName>Defli.RaylibHost</AssemblyName>
+    <RootNamespace>Defli.RaylibHost</RootNamespace>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
     <IsPackable>false</IsPackable>
   </PropertyGroup>

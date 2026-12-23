@@ -2,6 +2,9 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net11.0</TargetFramework>
+    <!-- Explicit AssemblyName and RootNamespace avoid clashing with native raylib.dll and Raylib_cs.Raylib -->
+    <AssemblyName>PingPong.RaylibHost</AssemblyName>
+    <RootNamespace>PingPong.RaylibHost</RootNamespace>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
     <IsPackable>false</IsPackable>
   </PropertyGroup>
