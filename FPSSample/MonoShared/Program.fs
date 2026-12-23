@@ -86,6 +86,9 @@ module Program =
           Title = "Mibo FPS Sample (MonoGame)"
     })
     |> Program.withInput
+#if DEBUG
+    |> Program.withAgent
+#endif
     |> Program.withSubscription subscribe
     |> Program.withTick Msg.Tick
     |> Program.withRenderer(fun () ->

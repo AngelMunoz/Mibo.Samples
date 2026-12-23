@@ -70,7 +70,7 @@ type Builder() =
 
     content.Include(
       "kaykit_character_animations/Textures/mannequin_texture.png",
-      "mannequin_texture.png",
+      "mannequin_texture",
       TextureImporter(),
       texture1()
     )

@@ -803,45 +803,47 @@ module MapModel =
 
     grid
 
-  /// The Riverford level document — a river splits the field; the
-  /// road is the only crossing (the bridge). Zone structure by
-  /// layout, clutter by stamps, road anchors read back from the
-  /// zones.
+  /// The Riverford level document — a single-tile river splits the
+  /// field; the road is the only crossing (one bridge). Zone
+  /// structure by layout, light props by stamps, road anchors read
+  /// back from the zones.
   ///
-  /// Layout: a dirt strip across the north-west, then west of the
-  /// river a tree meadow and a sandy yard; the river band runs the
-  /// full height; east of it the crystal highland that hosts the
-  /// base.
+  /// Layout: open grassy fields west of the river with a meadow, a
+  /// watchtower yard, and rocky north fringe; a 1-tile river band
+  /// runs full height; east of it a crystal grove guards the base.
   let private riverford
     (cfg: WorldConfig)
     : struct (CellGrid2D<MapTile> * struct (int * int)[] * Landmarks) =
     let doc = CellGrid2D.create cfg.GridCols cfg.GridRows cellSize Vector2.Zero
 
     let north =
-      zone "north" TerrainKind.Dirt cfg.Seed [
-        Models.detailDirt, false, 6
-        Models.detailDirtLarge, false, 3
+      zone "north" TerrainKind.Grass cfg.Seed [
+        Models.detailDirt, false, 4
+        Models.detailDirtLarge, false, 2
         Models.detailRocks, true, 3
-        Models.woodStructure, true, 2
+        Models.detailTreeLarge, true, 3
+        Models.detailTree, true, 4
       ]
 
     let meadow =
       zone "meadow" TerrainKind.Grass (cfg.Seed + 100) [
-        Models.detailTree, true, 9
-        Models.detailTreeLarge, true, 4
-        Models.woodStructure, true, 2
+        Models.detailDirt, false, 3
+        Models.detailTree, true, 5
+        Models.detailTreeLarge, true, 3
       ]
 
     let yard =
       zone "yard" TerrainKind.Sand (cfg.Seed + 200) [
-        // watchtowers and rubble on the sandy yard
-        Models.woodStructureHigh, true, 3
+        // watchtower landmark and light rubble near the bend
+        Models.woodStructureHigh, true, 1
         Models.detailDirt, false, 5
-        Models.detailRocks, true, 3
+        Models.detailDirtLarge, false, 2
+        Models.detailRocks, true, 2
       ]
 
     // The river: water is never buildable — the bridge is the only
-    // crossing.
+    // crossing. One column wide so river-straight renders one canal
+    // and one bridge.
     let waterTile = {
       zoneTile TerrainKind.Water with
           Buildable = false
@@ -851,16 +853,17 @@ module MapModel =
 
     let rise =
       zone "rise" TerrainKind.Stone (cfg.Seed + 400) [
-        // the crystal highland around the base
-        Models.detailCrystal, true, 5
-        Models.detailCrystalLarge, true, 3
-        Models.detailRocksLarge, true, 3
-        Models.detailTree, true, 2
+        // the crystal grove around the base
+        Models.detailCrystal, true, 4
+        Models.detailCrystalLarge, true, 2
+        Models.detailRocksLarge, true, 2
+        Models.detailTree, true, 4
+        Models.detailTreeLarge, true, 2
       ]
 
     let level =
       Flow.grid {
-        Cols = [| Weight 6f; Weight 6f; Weight 2f; Weight 6f |]
+        Cols = [| Weight 6f; Weight 6f; Fixed 1; Weight 7f |]
         Rows = [| Fixed 5; Weight 1f |]
         Gap = 0
         Areas = [| "north north river rise"; "meadow yard river rise" |]
@@ -1201,12 +1204,15 @@ module MapModel =
   /// Terrain model for a TerrainKind. Water renders the river piece
   /// (the Riverford band runs N–S, matching the piece at rotation 0);
   /// road cells over Water render the bridge — see `cellPieces`.
+  /// Stone and Sand use the flat base tile because tile-rock and
+  /// tile-bump are sculpted prop/channel tiles that tile poorly across
+  /// large rectangular zones; props on top carry each zone's identity.
   let inline terrainModel(kind: TerrainKind) : ModelInfo =
     match kind with
     | TerrainKind.Grass -> Models.tileGrass
     | TerrainKind.Dirt -> Models.tileDirt
-    | TerrainKind.Stone -> Models.tileRock
-    | TerrainKind.Sand -> Models.tileBump
+    | TerrainKind.Stone -> Models.tileGrass
+    | TerrainKind.Sand -> Models.tileGrass
     | TerrainKind.Water -> riverStraight
 
   /// The road piece for a path cell from its path neighbors, plus the

@@ -67,6 +67,12 @@ name = "PingPong"
 description = "Networked multiplayer Pong over WebSockets: server plus raylib and MonoGL clients."
 labels = ["game"]
 
+[projects.openweights]
+path = "OpenWeights"
+name = "OpenWeights"
+description = "Idle clicker game that showcases agentic features in Mibo"
+labels = ["game"]
+
 [projects.livemap]
 path = "LiveMap"
 name = "LiveMap"

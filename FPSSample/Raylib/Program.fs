@@ -76,6 +76,9 @@ let main _ =
           Title = "Mibo FPS Sample (raylib)"
     })
     |> Program.withInput
+#if DEBUG
+    |> Program.withAgent
+#endif
     |> Program.withSubscription subscribe
     |> Program.withTick Msg.Tick
     |> Program.withRenderer(fun () ->

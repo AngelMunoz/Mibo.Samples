@@ -131,6 +131,23 @@ let main _ =
     |> AdaptiveProgram.withProfiler profiler
     |> AdaptiveProgram.withConfig(fun _ -> config)
     |> AdaptiveProgram.withInput
+#if DEBUG
+    |> AdaptiveProgram.withAgent
+    |> AdaptiveProgram.withAgentState(fun (frame: Frame.RenderFrame) ->
+      let hover =
+        match frame.HoverCell with
+        | ValueSome(struct (x, y)) -> $"[{x},{y}]"
+        | ValueNone -> "null"
+
+      let preview =
+        match frame.PlacementPreview with
+        | PlacementStatus.Hidden -> "hidden"
+        | PlacementStatus.Blocked -> "blocked"
+        | PlacementStatus.Affordable -> "affordable"
+        | PlacementStatus.TooExpensive -> "too_expensive"
+
+      $"{{\"gold\":{frame.Gold},\"lives\":{frame.Lives},\"wave\":{frame.WaveNumber},\"waveActive\":{frame.WaveActive.ToString().ToLowerInvariant()},\"towers\":{frame.TowerCount},\"enemies\":{frame.EnemyCount},\"projectiles\":{frame.ProjectileCount},\"gameOver\":{frame.GameOver.ToString().ToLowerInvariant()},\"selected\":\"{frame.SelectedTower.Name}\",\"hover\":{hover},\"preview\":\"{preview}\"}}")
+#endif
     |> AdaptiveProgram.withRenderer(fun () ->
       let pipeline =
         ForwardPipeline(

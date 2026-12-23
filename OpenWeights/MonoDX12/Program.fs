@@ -92,6 +92,37 @@ let main _ =
         Renderer2D.create ArenaView.view)
 #if DEBUG
       |> AdaptiveProgram.withAgent
+      |> AdaptiveProgram.withAgentState(fun (frame: Frame.RenderFrame) ->
+        let mode =
+          match frame.ControlMode with
+          | ControlMode.Manual -> "manual"
+          | ControlMode.AutoPilot -> "autopilot"
+
+        let tab =
+          match frame.ActiveTab with
+          | TrayTab.GlobalTab -> "global"
+          | TrayTab.SquadTab -> "squad"
+          | TrayTab.AutoTab -> "auto"
+
+        let langName lang =
+          match lang with
+          | LanguageId.FSharp -> "fsharp"
+          | LanguageId.CSharp -> "csharp"
+          | LanguageId.GSharp -> "gsharp"
+          | LanguageId.Mew -> "mew"
+          | LanguageId.Oly -> "oly"
+
+        let policy =
+          match frame.AutoPolicy with
+          | AutoBuyPolicy.ManualOnly -> "manual_only"
+          | AutoBuyPolicy.RecruitFirst -> "recruit_first"
+          | AutoBuyPolicy.GlobalFirst -> "global_first"
+          | AutoBuyPolicy.CheapestFirst -> "cheapest_first"
+          | AutoBuyPolicy.FocusLanguage lang -> $"focus_{langName lang}"
+          | AutoBuyPolicy.SurvivalFirst -> "survival_first"
+          | AutoBuyPolicy.RandomAffordable -> "random_affordable"
+
+        $"{{\"stage\":{int frame.Stage.Index},\"title\":\"{frame.Stage.Title}\",\"tokens\":%.1f{float frame.Tokens},\"dps\":%.1f{float frame.TotalDps},\"stamina\":%.1f{float frame.Stamina},\"kills\":{frame.KillsInStage},\"totalKills\":{frame.TotalKills},\"enemies\":{frame.Enemies.Length},\"projectiles\":{frame.Projectiles.Length},\"bossAlive\":{frame.BossAlive.ToString().ToLowerInvariant()},\"mode\":\"{mode}\",\"tab\":\"{tab}\",\"policy\":\"{policy}\",\"party\":[%.1f{frame.PartyPos.X},%.1f{frame.PartyPos.Y}]}}")
 #endif
       |> AdaptiveMonoGameProgram.ofProgram
       |> AdaptiveMonoGameProgram.withBank soundBank
